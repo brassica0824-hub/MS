@@ -10,6 +10,12 @@
 - `npm run build`로 브라우저에서 파일로 열 수 있는 단일 HTML `dist/index.html`을 생성합니다.
 - `npm run build:app`으로 설치형 웹앱을 `dist-app/`에 생성하고, `npm run preview:app`으로 로컬에서 확인합니다.
 
+## UI/UX 스킬
+
+저장소 루트를 Codex에서 열고 화면 설계나 접근성 검토 작업에 `$ui-ux-pro-max`를 지정하세요. 스킬은 저장소의 `.agents/skills/ui-ux-pro-max/`에 있으며, Python 3 표준 라이브러리로 로컬 디자인 자료를 검색합니다.
+
+공식 [UI/UX Pro Max v2.15.0](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/v2.15.0)의 Codex 설치 파일을 사용합니다. MIT 라이선스는 스킬 폴더에 있습니다.
+
 ## 설치형 앱
 
 `dist-app/`의 파일을 같은 폴더 구조로 HTTPS 정적 호스팅에 올리면 설치할 수 있습니다. Android Chrome의 앱 설치 메뉴 또는 iPhone Safari의 공유 메뉴에서 홈 화면에 추가하세요. 설치형 앱은 예시 사주로 시작하며, 오른쪽 상단의 프로필 메뉴에서 본인 출생 정보를 저장할 수 있습니다. 초기 접속에서 오프라인 준비가 완료되면 네트워크 없이 계산할 수 있습니다.
