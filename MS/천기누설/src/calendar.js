@@ -204,6 +204,7 @@ export function dailyFortune(chart, date) {
     title: stemTheme.title,
     ganji: daily.dayString,
     hanja: daily.dayHanja,
+    relations: { stem: stemRelation, branch: branchRelation },
     summary: `내 일간 ${chart.dayPillar.names[0]}(${chart.dayPillar.hanja[0]})을 기준으로 ${daily.dayString}일(${daily.dayHanja})의 천간은 ${stemRelation}, 지지는 ${branchRelation}에 해당합니다.`,
     categories: [
       { key: 'wealth', label: '재물운', description: branchTheme.wealth },

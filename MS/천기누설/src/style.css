@@ -193,6 +193,19 @@ input[type=date], select { padding: 5px 9px; font-variant-numeric: tabular-nums;
 .daily-summary-title-two-lines > span { display: block; }
 .daily-summary p { max-width: 40ch; color: #d9d2eb; font-size: 13px; word-break: keep-all; }
 .daily-grid-title { margin-top: 22px; font-size: 19px; letter-spacing: -.04em; }
+.recommendation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin-top: 12px; }
+.recommendation-card { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 11px; background: #221f37; }
+.recommendation-application { --recommendation-accent: #c3b0ff; --recommendation-background: #372b56; }
+.recommendation-food { --recommendation-accent: #9fd8cd; --recommendation-background: #263b49; }
+.recommendation-meeting { --recommendation-accent: #f2aecf; --recommendation-background: #482d4c; }
+.recommendation-card h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.recommendation-card .mini-icon { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 9px; background: var(--recommendation-background); }
+.recommendation-card .mini-icon svg { color: var(--recommendation-accent); }
+.recommendation-card > p { margin-top: 6px; color: var(--soft); font-size: 13px; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
+.recommendation-card .recommendation-title { margin-top: 9px; color: #f5edff; font-size: 16px; font-weight: 700; letter-spacing: -.035em; }
+.recommendation-card .recommendation-dates-label { margin-top: 11px; color: #dfd3f7; font-size: 12px; font-weight: 650; }
+.recommendation-dates { display: flex; flex-wrap: wrap; gap: 5px; margin: 5px 0 0; padding: 0; list-style: none; }
+.recommendation-dates time { display: inline-block; padding: 2px 7px; border: 1px solid #564478; border-radius: 7px; background: #312646; color: #e9ddff; font-size: 12px; }
 .daily-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .fortune-wealth { --card-icon: #f2d094; --card-badge: #433341; }
 .fortune-work { --card-icon: #c3b0ff; --card-badge: #372b56; }
@@ -258,6 +271,7 @@ tbody th { font-weight: 600; }
   .daily-summary::before { background-size: auto 106%; }
   .daily-summary::after { background: linear-gradient(90deg, #1b1732 0%, #171329bc 47%, #17132910 100%); }
   .daily-summary p { width: min(100%, 30ch); }
+  .recommendation-grid { grid-template-columns: minmax(0, 1fr); }
   .daily-grid, .month-grid { grid-template-columns: 1fr 1fr; }
   .daily-grid article { padding: 12px; }
   .daily-grid-title { margin-top: 17px; }

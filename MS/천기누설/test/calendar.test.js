@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { annualFortune, calculateProfile, dailyFortune, todayInSeoul } from '../src/calendar.js';
 import { answerFortuneQuestion } from '../src/fortune-chat.js';
 import { compatibilityFor } from '../src/compatibility.js';
+import { dailyRecommendations } from '../src/daily-recommendations.js';
 import { fortuneCalendar } from '../src/reminders.js';
 
 const sample = { year: 1988, month: 6, day: 24, hour: 8, minute: 50, calendar: 'solar', gender: 'male' };
@@ -97,4 +98,30 @@ test('compatibility compares stem direction, branch pairs, and both element coun
   assert.equal(compatibilityFor(first, first).branch.label, '같은 일지');
   assert.equal(firstPair.elements.reduce((sum, { first }) => sum + first, 0), 8);
   assert.equal(firstPair.elements.reduce((sum, { second }) => sum + second, 0), 8);
+});
+
+test('daily recommendations follow the selected day, profile, and supported date range', () => {
+  const first = calculateProfile({ ...sample, year: 2000, month: 1, day: 7, hour: 12, minute: 0 });
+  const second = calculateProfile({ ...sample, year: 2000, month: 2, day: 1, hour: 12, minute: 0 });
+  const date = '2026-12-01';
+  const fortune = dailyFortune(first, date);
+  const next = dailyRecommendations(first, dailyFortune(first, '2026-12-02'), '2026-12-15');
+  const guides = dailyRecommendations(first, fortune, '2026-12-14');
+  const otherProfile = dailyRecommendations(second, dailyFortune(second, date), '2026-12-14');
+
+  assert.equal(guides.application.title, '제출하기 좋은 날');
+  assert.equal(guides.application.dates[0], date);
+  assert.equal(guides.application.dates.length, 3);
+  for (const day of guides.application.dates) {
+    assert.ok(day >= date && day <= '2026-12-14');
+    assert.ok(['식상', '재성'].includes(dailyFortune(first, day).relations.stem));
+  }
+  assert.deepEqual(dailyRecommendations(first, fortune, date).application.dates, [date]);
+  assert.notEqual(next.application.title, guides.application.title);
+  assert.match(guides.food.description, /금\(金\)/);
+  assert.match(otherProfile.food.description, /수\(水\)/);
+  assert.notEqual(guides.food.title, next.food.title);
+  const later = dailyRecommendations(first, dailyFortune(first, '2026-12-06'), '2026-12-19');
+  assert.equal(guides.meeting.title, '만남의 기회를 만들어 볼 날');
+  assert.equal(later.meeting.title, '새 인연에 열린 날');
 });

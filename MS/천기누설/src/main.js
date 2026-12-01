@@ -6,6 +6,7 @@ import {
 import { fortuneCalendar } from './reminders.js';
 import { mountFortuneChat } from './fortune-chat.js';
 import { mountCompatibility } from './compatibility.js';
+import { dailyRecommendations } from './daily-recommendations.js';
 import { loadOwnProfile, loadProfiles, newProfileId, removeProfile, storeProfile } from './profiles.js';
 
 import calendarIcon from 'lucide-static/icons/calendar-days.svg?raw';
@@ -30,6 +31,8 @@ import userIcon from 'lucide-static/icons/circle-user-round.svg?raw';
 import downloadIcon from 'lucide-static/icons/download.svg?raw';
 import messageIcon from 'lucide-static/icons/message-circle.svg?raw';
 import closeIcon from 'lucide-static/icons/x.svg?raw';
+import applicationIcon from 'lucide-static/icons/file-text.svg?raw';
+import foodIcon from 'lucide-static/icons/utensils.svg?raw';
 
 const icons = {
   'calendar-days': calendarIcon, 'layout-grid': gridIcon, sparkles: sparklesIcon,
@@ -204,9 +207,13 @@ function renderLuck() {
 }
 
 const displayDate = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long', timeZone: 'UTC' });
+const shortDate = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', timeZone: 'UTC' });
 
 function renderDaily() {
   const fortune = dailyFortune(chart, selectedDate);
+  const { application, food, meeting } = dailyRecommendations(chart, fortune, fortuneDate.max);
+  const dates = application.dates.map(date =>
+    `<li><time datetime="${date}">${shortDate.format(new Date(`${date}T00:00:00Z`))}</time></li>`).join('');
   const heading = fortune.title === '눈에 보이는 결과를 챙기는 날'
     ? '<h2 class="daily-summary-title-two-lines"><span>눈에 보이는 결과를</span> <span>챙기는 날</span></h2>'
     : `<h2>${fortune.title}</h2>`;
@@ -222,6 +229,27 @@ function renderDaily() {
       ${heading}
       <p>${fortune.summary}</p>
     </article>
+    <section class="daily-recommendations" aria-labelledby="daily-recommendations-title">
+      <h2 id="daily-recommendations-title" class="daily-grid-title">${selectedDate === today ? '오늘의 추천' : '조회일 추천'}</h2>
+      <div class="recommendation-grid">
+        <article class="recommendation-card recommendation-application">
+          <h3><span class="mini-icon" aria-hidden="true">${applicationIcon}</span>이력서 제출</h3>
+          <p class="recommendation-title">${application.title}</p>
+          <p>${application.description}</p>
+          ${dates ? `<p class="recommendation-dates-label">조회일 포함 2주 내 추천일</p><ul class="recommendation-dates">${dates}</ul>` : ''}
+        </article>
+        <article class="recommendation-card recommendation-food">
+          <h3><span class="mini-icon" aria-hidden="true">${foodIcon}</span>오행 음식</h3>
+          <p class="recommendation-title">${food.title}</p>
+          <p>${food.description}</p>
+        </article>
+        <article class="recommendation-card recommendation-meeting">
+          <h3><span class="mini-icon" aria-hidden="true">${heartIcon}</span>연인 만남</h3>
+          <p class="recommendation-title">${meeting.title}</p>
+          <p>${meeting.description}</p>
+        </article>
+      </div>
+    </section>
     <h2 class="daily-grid-title">분야별 운세</h2>
     <div class="daily-grid">${fortune.categories.map(({ key, label, description }) => `
       <article class="fortune-${key}">
