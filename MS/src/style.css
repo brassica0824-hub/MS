@@ -136,6 +136,8 @@ input[type=date], select { padding: 5px 9px; font-variant-numeric: tabular-nums;
 .daily-summary::before { background: url("./moon.webp") right center / auto 130% no-repeat; }
 .daily-summary::after { background: linear-gradient(90deg, #1d1834 6%, #1b1730e0 34%, #17132918 75%); }
 .daily-summary h2 { max-width: 16ch; margin: 13px 0 9px; font-family: var(--serif); font-size: clamp(29px, 4.6vw, 43px); font-weight: 650; line-height: 1.26; letter-spacing: -.06em; color: #f6efff; word-break: keep-all; }
+.daily-summary .daily-summary-title-two-lines { max-width: 100%; overflow-wrap: anywhere; }
+.daily-summary-title-two-lines > span { display: block; }
 .daily-summary p { max-width: 40ch; color: #d9d2eb; font-size: 13px; word-break: keep-all; }
 .daily-grid-title { margin-top: 22px; font-size: 19px; letter-spacing: -.04em; }
 .daily-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -228,6 +230,7 @@ tbody th { font-weight: 600; }
 }
 @media (max-width: 370px) {
   .shell { width: calc(100% - 24px); }
+  .daily-summary .daily-summary-title-two-lines { font-size: clamp(25px, 7.8vw, 29px); }
   .brand-mark { width: 32px; height: 32px; }
   .header-actions { gap: 5px; }
   .header-profile > span:last-child { display: none; }

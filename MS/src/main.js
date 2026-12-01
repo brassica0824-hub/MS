@@ -196,6 +196,9 @@ const displayDate = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'nume
 
 function renderDaily() {
   const fortune = dailyFortune(chart, selectedDate);
+  const heading = fortune.title === '눈에 보이는 결과를 챙기는 날'
+    ? '<h2 class="daily-summary-title-two-lines"><span>눈에 보이는 결과를</span> <span>챙기는 날</span></h2>'
+    : `<h2>${fortune.title}</h2>`;
   const sections = [
     [bagIcon, '일·학업운', fortune.work],
     [coinIcon, '금전운', fortune.money],
@@ -211,7 +214,7 @@ function renderDaily() {
   $('#daily-content').innerHTML = `
     <article class="daily-summary">
       <span class="outline-label">${selectedDate === today ? '오늘의 총운' : '총운'} · ${fortune.ganji}일 ${fortune.hanja}</span>
-      <h2>${fortune.title}</h2>
+      ${heading}
       <p>${fortune.summary}</p>
     </article>
     <h2 class="daily-grid-title">분야별 운세</h2>
