@@ -12,7 +12,7 @@
 
 ## UI/UX 스킬
 
-저장소 루트를 Codex에서 열고 화면 설계나 접근성 검토 작업에 `$ui-ux-pro-max`를 지정하세요. 스킬은 저장소의 `.agents/skills/ui-ux-pro-max/`에 있으며, Python 3 표준 라이브러리로 로컬 디자인 자료를 검색합니다.
+Codex는 [저장소 작업 지침](../AGENTS.md)에 따라 화면 설계, UI 구현, UX·접근성 검토에 `ui-ux-pro-max`를 자동으로 적용합니다. 스킬은 저장소의 `.agents/skills/ui-ux-pro-max/`에 있으며, Python 3 표준 라이브러리로 로컬 디자인 자료를 검색합니다.
 
 공식 [UI/UX Pro Max v2.15.0](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/v2.15.0)의 Codex 설치 파일을 사용합니다. MIT 라이선스는 스킬 폴더에 있습니다.
 
