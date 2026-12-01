@@ -44,3 +44,13 @@ test('calendar export includes daily forecasts and alarms at 09:00 KST', () => {
   assert.equal([...file.matchAll(/BEGIN:VALARM/g)].length, 2);
   assert.ok(file.split('\r\n').every((line) => Buffer.byteLength(line) <= 75));
 });
+
+test('calendar events for different profiles use distinct IDs', () => {
+  const chart = calculateProfile(sample);
+  const options = { now: new Date('2026-01-01T15:00:00Z'), days: 1 };
+  const own = fortuneCalendar(chart, options);
+  const other = fortuneCalendar(chart, { ...options, profileId: 'test-profile', name: '친구, 가족' });
+  assert.match(own, /UID:20260103@daily\.sajuon/);
+  assert.match(other, /UID:test-profile-20260103@daily\.sajuon/);
+  assert.ok(other.includes('X-WR-CALNAME:사주온 · 친구\\, 가족 일일 운세'));
+});

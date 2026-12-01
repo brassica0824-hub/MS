@@ -3,7 +3,7 @@ import { dailyFortune, shiftDate, todayInSeoul } from './calendar.js';
 const encoder = new TextEncoder();
 const escapeText = (text) => text
   .replaceAll('\\', '\\\\')
-  .replaceAll('\n', '\\n')
+  .replace(/\r\n|[\r\n]/g, '\\n')
   .replaceAll(';', '\\;')
   .replaceAll(',', '\\,');
 
@@ -24,19 +24,21 @@ function fold(line) {
   return [...parts, part].join('\r\n');
 }
 
-export function fortuneCalendar(chart, { now = new Date(), days = 365 } = {}) {
+export function fortuneCalendar(chart, { now = new Date(), days = 365, profileId, name } = {}) {
   const today = todayInSeoul(now);
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const calendarName = name ? `사주온 · ${name} 일일 운세` : '사주온 일일 운세';
   const lines = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'CALSCALE:GREGORIAN',
-    'PRODID:-//Sajuon//Daily Fortune//KO', 'X-WR-CALNAME:사주온 일일 운세',
+    'PRODID:-//Sajuon//Daily Fortune//KO', `X-WR-CALNAME:${escapeText(calendarName)}`,
   ];
 
   for (let offset = 1; offset <= days; offset++) {
     const date = shiftDate(today, offset);
     const day = date.replaceAll('-', '');
     const fortune = dailyFortune(chart, date);
-    const title = `사주온 · ${fortune.title}`;
+    const title = `${name ? `사주온 · ${name}` : '사주온'} · ${fortune.title}`;
+    const eventId = profileId ? `${profileId}-${day}` : day;
     const body = [
       `총운: ${fortune.summary}`,
       `일·학업운: ${fortune.work}`,
@@ -45,7 +47,7 @@ export function fortuneCalendar(chart, { now = new Date(), days = 365 } = {}) {
       `건강·생활운: ${fortune.wellness}`,
     ].join('\n');
     lines.push(
-      'BEGIN:VEVENT', `UID:${day}@daily.sajuon`, `DTSTAMP:${stamp}`,
+      'BEGIN:VEVENT', `UID:${eventId}@daily.sajuon`, `DTSTAMP:${stamp}`,
       `DTSTART:${day}T000000Z`, `DTEND:${day}T000500Z`, 'TRANSP:TRANSPARENT', 'CLASS:PRIVATE',
       `SUMMARY:${escapeText(title)}`, `DESCRIPTION:${escapeText(body)}`,
       'BEGIN:VALARM', 'TRIGGER;RELATED=START:PT0S', 'ACTION:DISPLAY',

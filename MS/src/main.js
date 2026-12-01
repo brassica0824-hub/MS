@@ -4,6 +4,7 @@ import {
   koreanDate, pad, readingFor, shiftDate, todayInSeoul,
 } from './calendar.js';
 import { fortuneCalendar } from './reminders.js';
+import { loadProfiles, newProfileId, removeProfile, storeProfile } from './profiles.js';
 
 import calendarIcon from 'lucide-static/icons/calendar-days.svg?raw';
 import gridIcon from 'lucide-static/icons/layout-grid.svg?raw';
@@ -21,12 +22,13 @@ import bagIcon from 'lucide-static/icons/briefcase-business.svg?raw';
 import coinIcon from 'lucide-static/icons/coins.svg?raw';
 import heartIcon from 'lucide-static/icons/heart.svg?raw';
 import leafIcon from 'lucide-static/icons/leaf.svg?raw';
+import plusIcon from 'lucide-static/icons/plus.svg?raw';
 
 const icons = {
   'calendar-days': calendarIcon, 'layout-grid': gridIcon, clock: clockIcon, sparkles: sparklesIcon,
   'arrow-right': rightIcon, 'chart-no-axes-column': barsIcon, sun: sunIcon,
   'chevron-left': previousIcon, 'chevron-right': nextIcon, 'book-open': bookIcon,
-  route: routeIcon, 'scroll-text': scrollIcon,
+  route: routeIcon, 'scroll-text': scrollIcon, plus: plusIcon,
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -35,6 +37,15 @@ const fields = form.elements;
 const errorLine = $('.form-error');
 const fortuneDate = $('#fortune-date');
 const fortuneYear = $('#fortune-year');
+const profileSelect = $('#profile-select');
+const profileStatus = $('#profile-status');
+const defaultProfileStatus = profileStatus.textContent;
+const profileName = fields.profileName;
+const profiles = loadProfiles();
+const self = 'self';
+let ownProfile;
+let activeProfileId = self;
+let addingProfile = false;
 let today = todayInSeoul();
 let selectedDate = today;
 let chart;
@@ -69,10 +80,47 @@ function populateForm(profile) {
   $('#leap-wrap').hidden = profile.calendar !== 'lunar';
 }
 
+function renderProfileControls() {
+  const options = [new Option('내 사주', self)];
+  for (const [id, { name }] of profiles) {
+    options.push(new Option(name, id));
+  }
+  if (addingProfile) {
+    const draft = new Option('새 인물', '');
+    draft.disabled = true;
+    options.push(draft);
+  }
+  profileSelect.replaceChildren(...options);
+  profileSelect.value = addingProfile ? '' : activeProfileId;
+  const isOtherPerson = addingProfile || activeProfileId !== self;
+  $('#profile-name-wrap').hidden = !isOtherPerson;
+  profileName.disabled = !isOtherPerson;
+  profileName.required = isOtherPerson;
+  $('#add-profile').disabled = addingProfile;
+  $('#cancel-profile').hidden = !addingProfile;
+  $('#delete-profile').hidden = addingProfile || activeProfileId === self;
+  $('#profile-submit-label').textContent = isOtherPerson ? '저장하고 만세력 보기' : '내 만세력 보기';
+}
+
+function activateProfile(id) {
+  const entry = profiles.get(id);
+  activeProfileId = id;
+  addingProfile = false;
+  chart = calculateProfile(entry?.birth ?? ownProfile);
+  populateForm(chart.profile);
+  profileName.value = entry?.name ?? '';
+  errorLine.hidden = true;
+  profileStatus.textContent = entry && !entry.stored ? '이 프로필은 현재 탭에서만 유지됩니다.' : defaultProfileStatus;
+  renderProfileControls();
+  render();
+}
+
 const pillarLabels = { hour: ['시주', '時柱'], day: ['일주', '日柱'], month: ['월주', '月柱'], year: ['년주', '年柱'] };
 
 function renderPillars() {
   const { profile, solar, lunar, pillars } = chart;
+  const name = profiles.get(activeProfileId)?.name;
+  $('#pillars-title').textContent = name ? `${name}의 사주팔자` : '나의 사주팔자';
   $('#profile-line').textContent = `양력 ${koreanDate(solar)} ${pad(profile.hour)}:${pad(profile.minute)} · ${profile.gender === 'male' ? '남성' : '여성'}`;
   $('#lunar-line').innerHTML = `<span aria-hidden="true">☾</span> 음력 ${lunar.year}년 ${lunar.isLeapMonth ? '윤' : ''}${lunar.month}월 ${lunar.day}일`;
   $('#pillar-grid').innerHTML = pillars.map((pillar) => {
@@ -87,7 +135,7 @@ function renderPillars() {
         <div class="pillar-character ${ELEMENT_INFO[pillar.branch].className}">
           <strong>${pillar.hanja[1]}</strong><small>${pillar.names[1]} · ${pillar.branch}</small>
         </div>
-        <div class="pillar-caption">${primary ? '나의 일주' : pillar.tenGods.stem}</div>
+        <div class="pillar-caption">${primary ? '일주' : pillar.tenGods.stem}</div>
       </article>`;
   }).join('');
 
@@ -113,7 +161,7 @@ function renderReading() {
         <p>${reading.description}</p>
       </article>
       <div class="reading-notes">
-        <article><h3>나의 오행</h3><p>${reading.balance}</p></article>
+        <article><h3>오행 구성</h3><p>${reading.balance}</p></article>
         <article><h3>일과 사회적 역할</h3><p>${reading.work}</p></article>
       </div>
     </div>`;
@@ -201,14 +249,67 @@ form.addEventListener('change', (event) => {
   if (event.target.name === 'calendar') $('#leap-wrap').hidden = fields.calendar.value !== 'lunar';
   errorLine.hidden = true;
 });
+
+profileSelect.addEventListener('change', () => activateProfile(profileSelect.value));
+
+$('#add-profile').addEventListener('click', () => {
+  addingProfile = true;
+  form.reset();
+  for (const option of fields.gender) option.checked = false;
+  $('#leap-wrap').hidden = true;
+  errorLine.hidden = true;
+  profileStatus.textContent = '이름이나 별명과 출생 정보를 입력해 주세요.';
+  renderProfileControls();
+  profileName.focus();
+});
+
+$('#cancel-profile').addEventListener('click', () => {
+  activateProfile(activeProfileId);
+  $('#add-profile').focus();
+});
+
+$('#delete-profile').addEventListener('click', () => {
+  const entry = profiles.get(activeProfileId);
+  if (!entry || !window.confirm(`‘${entry.name}’ 프로필을 삭제할까요?`)) return;
+  if (entry.stored && !removeProfile(activeProfileId)) {
+    profileStatus.textContent = '브라우저에서 프로필을 삭제하지 못했습니다.';
+    return;
+  }
+  profiles.delete(activeProfileId);
+  activateProfile(self);
+  profileStatus.textContent = '프로필을 삭제했습니다.';
+  profileSelect.focus();
+});
+
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   try {
-    chart = calculateProfile({
+    const isOtherPerson = addingProfile || activeProfileId !== self;
+    const name = profileName.value.trim();
+    if (isOtherPerson && !name) {
+      profileName.focus();
+      throw new RangeError('이름이나 별명을 입력해 주세요.');
+    }
+    const birth = {
       year: fields.year.valueAsNumber, month: fields.month.valueAsNumber, day: fields.day.valueAsNumber,
       hour: fields.hour.valueAsNumber, minute: fields.minute.valueAsNumber,
-      gender: fields.gender.value, calendar: fields.calendar.value, leap: fields.leap.checked,
-    });
+      gender: fields.gender.value, calendar: fields.calendar.value,
+      leap: fields.calendar.value === 'lunar' && fields.leap.checked,
+    };
+    const nextChart = calculateProfile(birth);
+    if (isOtherPerson) {
+      const id = addingProfile ? newProfileId() : activeProfileId;
+      const stored = storeProfile(id, { name, birth });
+      profiles.set(id, { name, birth, stored: stored || Boolean(profiles.get(id)?.stored) });
+      activeProfileId = id;
+      addingProfile = false;
+      profileName.value = name;
+      profileStatus.textContent = stored ? '이 브라우저에 프로필을 저장했습니다.' : '저장할 수 없어 변경 사항이 현재 탭에서만 유지됩니다.';
+      renderProfileControls();
+    } else {
+      ownProfile = birth;
+    }
+    chart = nextChart;
     errorLine.hidden = true;
     render();
     if (matchMedia('(max-width: 760px)').matches) $('#pillars-title').scrollIntoView({ block: 'start' });
@@ -229,11 +330,13 @@ $('#next-day').addEventListener('click', () => { selectedDate = shiftDate(select
 $('#go-today').addEventListener('click', () => { selectedDate = today; renderDaily(); });
 
 $('#download-reminders').addEventListener('click', () => {
-  const file = new Blob([fortuneCalendar(chart)], { type: 'text/calendar;charset=utf-8' });
+  const name = profiles.get(activeProfileId)?.name;
+  const options = name ? { profileId: activeProfileId, name } : {};
+  const file = new Blob([fortuneCalendar(chart, options)], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(file);
   const download = document.createElement('a');
   download.href = url;
-  download.download = 'sajuon-daily.ics';
+  download.download = name ? `sajuon-daily-${activeProfileId.slice(0, 8)}.ics` : 'sajuon-daily.ics';
   download.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
@@ -267,7 +370,5 @@ function updateNav() {
 window.addEventListener('hashchange', updateNav);
 updateNav();
 
-const profile = localProfile();
-populateForm(profile);
-chart = calculateProfile(profile);
-render();
+ownProfile = localProfile();
+activateProfile(self);

@@ -51,6 +51,18 @@ nav a.active::after { content: ""; position: absolute; bottom: -1px; left: 0; ri
 .section-icon { display: grid; place-items: center; color: #d9a9f2; }
 .section-subtitle { color: var(--muted); font-size: 13px; margin-top: 7px; line-height: 1.6; }
 form { display: grid; gap: 16px; margin-top: 22px; }
+.profile-picker { margin-top: 15px; }
+.profile-picker > label, .profile-name { font-size: 12px; font-weight: 650; color: #e2d9e8; }
+.profile-controls { display: flex; gap: 8px; margin-top: 5px; }
+.profile-controls select { flex: 1; min-width: 0; }
+.profile-controls button { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.profile-controls svg { width: 14px; height: 14px; }
+.profile-picker .section-note { margin-top: 5px; }
+.profile-name { display: grid; gap: 6px; }
+.profile-name input { width: 100%; min-height: 40px; border: 1px solid #3b3149; border-radius: 8px; background: #151120; color: #f0e7f6; padding: 7px 10px; }
+.profile-action { justify-self: end; min-height: 32px; font-size: 12px; }
+#delete-profile { color: #f3b3bd; }
+#pillars-title { overflow-wrap: anywhere; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 legend { color: #e2d9e8; font-size: 12px; font-weight: 650; }
 legend { padding: 0; margin-bottom: 7px; }

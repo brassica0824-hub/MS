@@ -32,8 +32,18 @@
       <div id="manse" class="chart-layout">
         <section class="panel birth-panel" aria-labelledby="birth-title">
           <div class="section-title"><span class="section-icon" data-icon="calendar-days" aria-hidden="true"></span><h2 id="birth-title">출생 정보</h2></div>
-          <p class="section-subtitle">사주를 볼 생년월일과 시간을 입력하세요.</p>
+          <div class="profile-picker">
+            <label for="profile-select">사주 프로필</label>
+            <div class="profile-controls">
+              <select id="profile-select"></select>
+              <button id="add-profile" class="quiet-button" type="button"><span data-icon="plus" aria-hidden="true"></span> 인물 추가</button>
+            </div>
+            <p id="profile-status" class="section-note" role="status">추가한 인물은 이 브라우저에 저장됩니다.</p>
+          </div>
           <form id="birth-form">
+            <label id="profile-name-wrap" class="profile-name" hidden>이름 또는 별명
+              <input name="profileName" type="text" maxlength="30" autocomplete="off" disabled>
+            </label>
             <fieldset>
               <legend>달력 종류</legend>
               <div class="segmented">
@@ -61,12 +71,14 @@
               <fieldset>
                 <legend>성별 <span class="label-note">대운 계산</span></legend>
                 <div class="segmented">
-                  <label><input type="radio" name="gender" value="male" checked><span>남성</span></label>
+                  <label><input type="radio" name="gender" value="male" checked required><span>남성</span></label>
                   <label><input type="radio" name="gender" value="female"><span>여성</span></label>
                 </div>
               </fieldset>
             </div>
-            <button class="primary-button" type="submit"><span data-icon="sparkles" aria-hidden="true"></span> 내 만세력 보기 <span data-icon="arrow-right" aria-hidden="true"></span></button>
+            <button class="primary-button" type="submit"><span data-icon="sparkles" aria-hidden="true"></span> <span id="profile-submit-label">내 만세력 보기</span> <span data-icon="arrow-right" aria-hidden="true"></span></button>
+            <button id="cancel-profile" class="quiet-button profile-action" type="button" hidden>추가 취소</button>
+            <button id="delete-profile" class="quiet-button profile-action" type="button" hidden>프로필 삭제</button>
             <p class="form-error" role="alert" hidden></p>
           </form>
         </section>
