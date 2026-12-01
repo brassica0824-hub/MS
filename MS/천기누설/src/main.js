@@ -19,7 +19,9 @@ import routeIcon from 'lucide-static/icons/route.svg?raw';
 import scrollIcon from 'lucide-static/icons/scroll-text.svg?raw';
 import bagIcon from 'lucide-static/icons/briefcase-business.svg?raw';
 import coinIcon from 'lucide-static/icons/coins.svg?raw';
+import signpostIcon from 'lucide-static/icons/signpost.svg?raw';
 import heartIcon from 'lucide-static/icons/heart.svg?raw';
+import relationshipsIcon from 'lucide-static/icons/users-round.svg?raw';
 import leafIcon from 'lucide-static/icons/leaf.svg?raw';
 import plusIcon from 'lucide-static/icons/plus.svg?raw';
 import userIcon from 'lucide-static/icons/circle-user-round.svg?raw';
@@ -30,6 +32,10 @@ const icons = {
   'arrow-right': rightIcon, 'chart-no-axes-column': barsIcon, sun: sunIcon,
   'chevron-left': previousIcon, 'chevron-right': nextIcon, 'book-open': bookIcon,
   route: routeIcon, 'scroll-text': scrollIcon, plus: plusIcon, 'circle-user-round': userIcon, download: downloadIcon,
+};
+const dailyIcons = {
+  wealth: coinIcon, work: bagIcon, 'job-change': signpostIcon,
+  love: heartIcon, relationships: relationshipsIcon, wellness: leafIcon,
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -199,12 +205,6 @@ function renderDaily() {
   const heading = fortune.title === '눈에 보이는 결과를 챙기는 날'
     ? '<h2 class="daily-summary-title-two-lines"><span>눈에 보이는 결과를</span> <span>챙기는 날</span></h2>'
     : `<h2>${fortune.title}</h2>`;
-  const sections = [
-    [bagIcon, '일·학업운', fortune.work],
-    [coinIcon, '금전운', fortune.money],
-    [heartIcon, '관계·애정운', fortune.relationships],
-    [leafIcon, '건강·생활운', fortune.wellness],
-  ];
   $('#daily-date-label').textContent = displayDate.format(new Date(`${selectedDate}T00:00:00Z`));
   $('#daily-title').textContent = selectedDate === today ? '오늘의 운세' : '일일 운세';
   fortuneDate.value = selectedDate;
@@ -218,8 +218,11 @@ function renderDaily() {
       <p>${fortune.summary}</p>
     </article>
     <h2 class="daily-grid-title">분야별 운세</h2>
-    <div class="daily-grid">${sections.map(([icon, title, description]) => `
-      <article><h3><span class="mini-icon" aria-hidden="true">${icon}</span>${title}</h3><p>${description}</p></article>`).join('')}</div>`;
+    <div class="daily-grid">${fortune.categories.map(({ key, label, description }) => `
+      <article class="fortune-${key}">
+        <h3><span class="mini-icon" aria-hidden="true">${dailyIcons[key]}</span>${label}</h3>
+        <p>${description}</p>
+      </article>`).join('')}</div>`;
 }
 
 function renderAnnual() {

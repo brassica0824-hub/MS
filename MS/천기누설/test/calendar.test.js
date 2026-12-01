@@ -31,8 +31,14 @@ test('Seoul date rolls over at KST midnight and changes the daily ganji', () => 
   assert.equal(todayInSeoul(new Date('2026-01-01T14:59:59Z')), '2026-01-01');
   assert.equal(todayInSeoul(new Date('2026-01-01T15:00:00Z')), '2026-01-02');
   const one = dailyFortune(chart, '2026-01-01');
+  const next = dailyFortune(chart, '2026-01-02');
   assert.deepEqual(one, dailyFortune(chart, '2026-01-01'));
-  assert.notEqual(one.ganji, dailyFortune(chart, '2026-01-02').ganji);
+  assert.notEqual(one.ganji, next.ganji);
+  assert.deepEqual(one.categories.map(({ label }) => label), [
+    '재물운', '직업운', '이직운', '애정운', '대인관계운', '건강·생활운',
+  ]);
+  assert.equal(new Set(one.categories.map(({ description }) => description)).size, 6);
+  assert.notDeepEqual(one.categories, next.categories);
 });
 
 test('calendar export includes daily forecasts and alarms at 09:00 KST', () => {
@@ -40,7 +46,7 @@ test('calendar export includes daily forecasts and alarms at 09:00 KST', () => {
   const unfold = file.replaceAll('\r\n ', '');
   assert.match(unfold, /DTSTART:20260103T000000Z/);
   assert.match(unfold, /DTSTART:20260104T000000Z/);
-  assert.match(unfold, /총운:.*일·학업운:.*금전운:.*관계·애정운:.*건강·생활운:/);
+  assert.match(unfold, /총운:.*재물운:.*직업운:.*이직운:.*애정운:.*대인관계운:.*건강·생활운:/);
   assert.equal([...file.matchAll(/BEGIN:VALARM/g)].length, 2);
   assert.ok(file.split('\r\n').every((line) => Buffer.byteLength(line) <= 75));
 });

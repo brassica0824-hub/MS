@@ -42,10 +42,7 @@ export function fortuneCalendar(chart, { now = new Date(), days = 365, profileId
     const eventId = profileId ? `${profileId}-${day}` : day;
     const body = [
       `총운: ${fortune.summary}`,
-      `일·학업운: ${fortune.work}`,
-      `금전운: ${fortune.money}`,
-      `관계·애정운: ${fortune.relationships}`,
-      `건강·생활운: ${fortune.wellness}`,
+      ...fortune.categories.map(({ label, description }) => `${label}: ${description}`),
     ].join('\n');
     lines.push(
       'BEGIN:VEVENT', `UID:${eventId}@daily.sajuon`, `DTSTAMP:${stamp}`,
