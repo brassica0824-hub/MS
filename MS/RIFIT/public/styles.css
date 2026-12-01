@@ -339,11 +339,17 @@ input::placeholder { color: #64728a; opacity: 1; }
   display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
   gap: 38px 42px; align-items: center; padding-block: clamp(50px, 7vw, 94px) 46px;
 }
-.company-kicker { display: flex; align-items: center; gap: 9px; color: #304c98; font-size: 14px; font-weight: 750; }
-.kicker-line { width: 18px; height: 2px; background: var(--blue); border-radius: 2px; }
-.landing h1 { margin: 17px 0 21px; font-weight: 830; font-size: clamp(40px, 5.15vw, 73px); line-height: 1.16; letter-spacing: -.075em; }
+.landing h1 {
+  max-inline-size: 880px; margin: 0 auto 18px;
+  font-size: clamp(38px, 5.4vw, 72px); font-weight: 800; line-height: 1.18;
+  letter-spacing: -.045em; word-break: keep-all; text-wrap: balance;
+}
 .landing h1 em { font-style: normal; color: var(--blue-dark); }
-.landing-description { max-width: 410px; color: var(--muted); font-size: clamp(15px, 1.35vw, 19px); line-height: 1.7; word-break: keep-all; }
+.landing-description {
+  max-inline-size: 570px; margin-inline: auto; color: var(--muted);
+  font-size: clamp(16px, 1.4vw, 19px); line-height: 1.72;
+  letter-spacing: -.01em; word-break: keep-all; text-wrap: balance;
+}
 .product-preview {
   padding: 14px; border: 1px solid #dbe7dc; border-radius: 15px;
   background: #eef3eb;
@@ -371,32 +377,32 @@ input::placeholder { color: #64728a; opacity: 1; }
 .role-icon, .role-arrow { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 11px; color: #2451d6; background: #eaf0ff; }
 .supplier-card .role-icon { color: #12745e; background: #e6f6ef; }
 .role-arrow { width: 40px; height: 40px; background: #2551e8; color: white; border-radius: 50%; }
-.role-caption { color: #435983; font-size: 12px; font-weight: 730; }
-.role-card h2 { margin-top: 2px; font-size: 22px; letter-spacing: -.04em; }
-.role-card p { margin-top: 4px; color: var(--muted); font-size: 13px; word-break: keep-all; }
+.role-caption { color: #435983; font-size: 13px; font-weight: 700; }
+.role-card h2 { margin-top: 3px; font-size: 22px; line-height: 1.3; letter-spacing: -.03em; }
+.role-card p { margin-top: 5px; color: var(--muted); font-size: 15px; word-break: keep-all; }
 .landing-section { max-width: 1120px; padding-top: clamp(32px, 5.6vw, 70px); }
-.landing-section h2 { margin-bottom: 14px; font-size: clamp(23px, 3vw, 36px); line-height: 1.25; letter-spacing: -.05em; word-break: keep-all; }
+.landing-section h2 { margin-bottom: 14px; font-size: clamp(24px, 2.8vw, 34px); font-weight: 750; line-height: 1.3; letter-spacing: -.035em; word-break: keep-all; }
 .landing-section-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 14px; }
 .landing-section-title h2 { margin-bottom: 0; }
-.landing-section-description { color: var(--muted); font-size: 15px; word-break: keep-all; }
+.landing-section-description { color: var(--muted); font-size: 16px; word-break: keep-all; }
 .landing-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0; margin: 17px 0 0; list-style-position: inside; }
 .landing-steps li { border: 1px solid var(--line); border-radius: var(--radius); padding: 17px 19px; background: var(--surface); word-break: keep-all; }
 .landing-steps li::marker { color: var(--blue-dark); font-weight: 800; }
 .landing-steps h3 { margin-block: 4px 5px; font-size: 17px; letter-spacing: -.03em; }
-.landing-steps p { color: var(--muted); font-size: 14px; }
+.landing-steps p { color: var(--muted); font-size: 16px; }
 .landing-faq { border-top: 1px solid var(--line); }
 .landing-faq details { border-bottom: 1px solid var(--line); }
 .landing-faq summary { min-height: 48px; padding: 13px 4px 13px 0; color: var(--ink); cursor: pointer; font-weight: 700; word-break: keep-all; }
 .landing-faq summary::marker { color: var(--blue-dark); }
-.landing-faq p { padding: 0 0 14px 16px; color: var(--muted); font-size: 15px; word-break: keep-all; }
+.landing-faq p { padding: 0 0 14px 16px; color: var(--muted); font-size: 16px; word-break: keep-all; }
 .landing-signup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: clamp(19px, 4vw, 40px); margin-block: clamp(32px, 5.6vw, 70px); background: #eef3eb; border: 1px solid #dbe7dc; border-radius: var(--radius); }
 .landing-signup h2 { margin-bottom: 7px; }
 .tool-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
 .tool-links a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 11px; align-items: center; min-height: 69px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: white; }
 .tool-links a:hover { border-color: #96abdf; }
 .tool-links strong, .tool-links small { display: block; }
-.tool-links strong { font-size: 14px; }
-.tool-links small { margin-top: 3px; color: var(--muted); font-size: 12px; }
+.tool-links strong { font-size: 15px; }
+.tool-links small { margin-top: 4px; color: var(--muted); font-size: 14px; word-break: keep-all; }
 .tool-links a > .icon { color: var(--blue-dark); }
 
 /* Catalog actions and pilot workflows */
@@ -469,7 +475,7 @@ input::placeholder { color: #64728a; opacity: 1; }
   .primary-nav { order: 3; width: 100%; gap: 7px 20px; flex-wrap: wrap; }
   .primary-nav a { min-height: 44px; }
   .landing-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 36px; }
-  .landing h1 { margin-block: 11px 13px; font-size: clamp(36px, 7vw, 58px); }
+  .landing h1 { margin-bottom: 14px; font-size: clamp(36px, 7vw, 55px); }
   .role-grid { gap: 8px; }
   .landing-steps { grid-template-columns: minmax(0, 1fr); }
 }
@@ -484,8 +490,8 @@ input::placeholder { color: #64728a; opacity: 1; }
   .role-card { padding: 12px; gap: 9px; }
   .role-icon { width: 38px; height: 38px; }
   .role-arrow { width: 35px; height: 35px; }
-  .role-card h2 { font-size: 18px; }
-  .role-card p { font-size: 12px; }
+  .landing h1 { font-size: clamp(30px, 8.5vw, 44px); }
+  .role-card h2 { font-size: 20px; }
   .preview-canvas { grid-template-columns: minmax(0, 1fr); }
   .tool-links { grid-template-columns: minmax(0, 1fr); }
   .feature-page { padding-block: 29px 45px; }
@@ -512,14 +518,12 @@ input::placeholder { color: #64728a; opacity: 1; }
 .landing{background:radial-gradient(ellipse at 50% 16%,#f0f5e8 0,transparent 51%),#fcfbf8;border-color:#e4e9df}
 .landing-grid{max-width:1120px;display:grid;grid-template-columns:1fr;gap:24px;padding-block:70px 44px}
 .landing-intro{text-align:center}
-.company-kicker{justify-content:center;color:#3c6655}
-.landing h1{max-width:870px;font-size:clamp(42px,6vw,75px);margin:16px auto 17px;text-wrap:balance;word-break:keep-all}
-.landing-description{margin-inline:auto;max-width:540px;color:#43574d}
+.landing-description{color:#43574d}
 .role-grid{max-width:860px;width:100%;margin-inline:auto;gap:12px}
 .role-card{border-radius:13px;border-color:#d4e1d9;padding:17px;background:#fff;box-shadow:0 7px 15px #1c54400d}
 .role-arrow{background:#14745e}
 .role-icon,.supplier-card .role-icon{background:#e9f4ec;color:#11644f}
 .role-caption{color:#3d6656}
 .tool-links a{background:#ffffffa0}
-@media(max-width:790px){.landing-grid{padding-block:40px 29px;gap:14px}.landing h1{margin-block:10px 14px}}
-@media(max-width:540px){.role-card{padding:12px}.landing h1{font-size:clamp(32px,9vw,46px)}}
+@media(max-width:790px){.landing-grid{padding-block:40px 29px;gap:14px}}
+@media(max-width:540px){.role-card{padding:12px}}
