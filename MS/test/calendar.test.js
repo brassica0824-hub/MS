@@ -52,5 +52,5 @@ test('calendar events for different profiles use distinct IDs', () => {
   const other = fortuneCalendar(chart, { ...options, profileId: 'test-profile', name: '친구, 가족' });
   assert.match(own, /UID:20260103@daily\.sajuon/);
   assert.match(other, /UID:test-profile-20260103@daily\.sajuon/);
-  assert.ok(other.includes('X-WR-CALNAME:사주온 · 친구\\, 가족 일일 운세'));
+  assert.ok(other.replaceAll('\r\n ', '').includes('X-WR-CALNAME:옥황상제와 염라대왕의 천기누설 · 친구\\, 가족 일일 운세'));
 });

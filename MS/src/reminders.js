@@ -1,5 +1,6 @@
 import { dailyFortune, shiftDate, todayInSeoul } from './calendar.js';
 
+const appName = '옥황상제와 염라대왕의 천기누설';
 const encoder = new TextEncoder();
 const escapeText = (text) => text
   .replaceAll('\\', '\\\\')
@@ -27,17 +28,17 @@ function fold(line) {
 export function fortuneCalendar(chart, { now = new Date(), days = 365, profileId, name } = {}) {
   const today = todayInSeoul(now);
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const calendarName = name ? `사주온 · ${name} 일일 운세` : '사주온 일일 운세';
+  const label = name ? `${appName} · ${name}` : appName;
   const lines = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'CALSCALE:GREGORIAN',
-    'PRODID:-//Sajuon//Daily Fortune//KO', `X-WR-CALNAME:${escapeText(calendarName)}`,
+    'PRODID:-//Sajuon//Daily Fortune//KO', `X-WR-CALNAME:${escapeText(`${label} 일일 운세`)}`,
   ];
 
   for (let offset = 1; offset <= days; offset++) {
     const date = shiftDate(today, offset);
     const day = date.replaceAll('-', '');
     const fortune = dailyFortune(chart, date);
-    const title = `${name ? `사주온 · ${name}` : '사주온'} · ${fortune.title}`;
+    const title = `${label} · ${fortune.title}`;
     const eventId = profileId ? `${profileId}-${day}` : day;
     const body = [
       `총운: ${fortune.summary}`,
