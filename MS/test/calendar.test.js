@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { annualFortune, calculateProfile, dailyFortune, todayInSeoul } from '../src/calendar.js';
+import { fortuneCalendar } from '../src/reminders.js';
+
+const sample = { year: 1988, month: 6, day: 24, hour: 8, minute: 50, calendar: 'solar', gender: 'male' };
+
+test('solar and lunar entry give matching pillars and ten contiguous luck cycles', () => {
+  const chart = calculateProfile(sample);
+  const lunar = calculateProfile({ ...sample, ...chart.lunar, calendar: 'lunar', leap: chart.lunar.isLeapMonth });
+  assert.deepEqual(chart.pillars, lunar.pillars);
+  assert.ok(chart.pillars.every((pillar) => /^\p{Script=Han}{2}$/u.test(pillar.hanja)));
+  assert.equal(Object.values(chart.elementCounts).reduce((total, count) => total + count), 8);
+  assert.equal(chart.cycles.length, 10);
+  assert.ok(chart.cycles.slice(1).every((cycle, index) => cycle.start === chart.cycles[index].end));
+  assert.throws(() => calculateProfile({ ...sample, month: 2, day: 30 }), RangeError);
+});
+
+test('traditional Tojeong calculation reproduces source fixtures', () => {
+  const small = annualFortune({ year: 1976, month: 8, day: 26 }, 2005);
+  const large = annualFortune({ year: 1975, month: 7, day: 25 }, 2024);
+  assert.equal(small.code, '212');
+  assert.equal(small.chart.monthDays, 29);
+  assert.equal(Object.keys(small.months).length, 12);
+  assert.equal(large.code, '811');
+  assert.equal(large.chart.monthDays, 30);
+});
+
+test('Seoul date rolls over at KST midnight and changes the daily ganji', () => {
+  const chart = calculateProfile(sample);
+  assert.equal(todayInSeoul(new Date('2026-01-01T14:59:59Z')), '2026-01-01');
+  assert.equal(todayInSeoul(new Date('2026-01-01T15:00:00Z')), '2026-01-02');
+  const one = dailyFortune(chart, '2026-01-01');
+  assert.deepEqual(one, dailyFortune(chart, '2026-01-01'));
+  assert.notEqual(one.ganji, dailyFortune(chart, '2026-01-02').ganji);
+});
+
+test('calendar export includes daily forecasts and alarms at 09:00 KST', () => {
+  const file = fortuneCalendar(calculateProfile(sample), { now: new Date('2026-01-01T15:00:00Z'), days: 2 });
+  const unfold = file.replaceAll('\r\n ', '');
+  assert.match(unfold, /DTSTART:20260103T000000Z/);
+  assert.match(unfold, /DTSTART:20260104T000000Z/);
+  assert.match(unfold, /총운:.*일·학업운:.*금전운:.*관계·애정운:.*건강·생활운:/);
+  assert.equal([...file.matchAll(/BEGIN:VALARM/g)].length, 2);
+  assert.ok(file.split('\r\n').every((line) => Buffer.byteLength(line) <= 75));
+});
