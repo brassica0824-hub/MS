@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { annualFortune, calculateProfile, dailyFortune, todayInSeoul } from '../src/calendar.js';
 import { answerFortuneQuestion } from '../src/fortune-chat.js';
+import { compatibilityFor } from '../src/compatibility.js';
 import { fortuneCalendar } from '../src/reminders.js';
 
 const sample = { year: 1988, month: 6, day: 24, hour: 8, minute: 50, calendar: 'solar', gender: 'male' };
@@ -77,4 +78,23 @@ test('fortune chat uses the requested day and keeps it for a follow-up', () => {
   assert.match(answerFortuneQuestion('모레는?', context, tomorrow, today).text, /이직운 · 2026년 12월 3일/);
   assert.match(answerFortuneQuestion('토정비결 음력 3월', context).text, /2026년 토정비결 · 음력 3월/);
   assert.equal(answerFortuneQuestion('세계에서 가장 높은 산이 뭐야?', context), null);
+});
+
+test('compatibility compares stem direction, branch pairs, and both element counts', () => {
+  const first = calculateProfile({ ...sample, year: 2000, month: 1, day: 7 });
+  const union = calculateProfile({ ...sample, year: 2000, month: 2, day: 1 });
+  const supporting = calculateProfile({ ...sample, year: 2000, month: 1, day: 9 });
+  const clash = calculateProfile({ ...sample, year: 2000, month: 1, day: 13 });
+  const firstPair = compatibilityFor(first, union);
+  assert.equal(firstPair.stem.combination, '갑기합');
+  assert.equal(firstPair.stem.label, '상극');
+  assert.equal(firstPair.stem.direction, '목 → 토');
+  assert.equal(firstPair.branch.label, '육합');
+  assert.equal(compatibilityFor(union, first).stem.direction, firstPair.stem.direction);
+  assert.equal(compatibilityFor(union, first).branch.label, '육합');
+  assert.equal(compatibilityFor(first, supporting).stem.label, '상생');
+  assert.equal(compatibilityFor(first, clash).branch.label, '육충');
+  assert.equal(compatibilityFor(first, first).branch.label, '같은 일지');
+  assert.equal(firstPair.elements.reduce((sum, { first }) => sum + first, 0), 8);
+  assert.equal(firstPair.elements.reduce((sum, { second }) => sum + second, 0), 8);
 });

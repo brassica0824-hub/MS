@@ -5,6 +5,7 @@ import {
 } from './calendar.js';
 import { fortuneCalendar } from './reminders.js';
 import { mountFortuneChat } from './fortune-chat.js';
+import { mountCompatibility } from './compatibility.js';
 import { loadOwnProfile, loadProfiles, newProfileId, removeProfile, storeProfile } from './profiles.js';
 
 import calendarIcon from 'lucide-static/icons/calendar-days.svg?raw';
@@ -35,7 +36,7 @@ const icons = {
   'arrow-right': rightIcon, 'chart-no-axes-column': barsIcon, sun: sunIcon,
   'chevron-left': previousIcon, 'chevron-right': nextIcon, 'book-open': bookIcon,
   route: routeIcon, 'scroll-text': scrollIcon, plus: plusIcon, 'circle-user-round': userIcon, download: downloadIcon,
-  'message-circle': messageIcon, x: closeIcon,
+  'message-circle': messageIcon, x: closeIcon, heart: heartIcon,
 };
 const dailyIcons = {
   wealth: coinIcon, work: bagIcon, 'job-change': signpostIcon,
@@ -386,9 +387,11 @@ const screenLinks = [...document.querySelectorAll('.app-nav a, .header-profile')
 function showScreen(event) {
   const screen = screens.find(({ id }) => `#${id}` === location.hash) ?? $('#daily');
   for (const item of screens) item.hidden = item !== screen;
+  if (screen.id === 'compatibility') refreshCompatibility();
   for (const link of screenLinks) {
     const current = link.hash === `#${screen.id}`;
-    link.classList.toggle('active', current);
+    const parent = screen.id === 'compatibility' && link.hash === '#manse';
+    link.classList.toggle('active', current || parent);
     if (current) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
@@ -404,6 +407,10 @@ window.addEventListener('hashchange', showScreen);
 const storedOwnProfile = loadOwnProfile() ?? localProfile();
 ownProfile = storedOwnProfile ?? demo;
 ownProfileIsExample = !storedOwnProfile;
+const refreshCompatibility = mountCompatibility(() => ({
+  activeId: activeProfileId,
+  profiles: new Map([[self, { name: ownProfileIsExample ? '예시 사주' : '내 사주', birth: ownProfile }], ...profiles]),
+}));
 activateProfile(self);
 showScreen();
 mountFortuneChat(() => ({

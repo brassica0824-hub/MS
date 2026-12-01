@@ -81,9 +81,12 @@
       </section>
 
       <section id="manse" data-screen aria-labelledby="manse-title" hidden>
-        <div class="page-heading">
-          <p class="page-kicker">사주팔자와 오행</p>
-          <h1 id="manse-title">만세력</h1>
+        <div class="page-heading compatibility-entry">
+          <div>
+            <p class="page-kicker">사주팔자와 오행</p>
+            <h1 id="manse-title">만세력</h1>
+          </div>
+          <a class="quiet-button compatibility-link" href="#compatibility"><span data-icon="heart" aria-hidden="true"></span>궁합 보기</a>
         </div>
         <section class="panel pillars-panel" aria-labelledby="pillars-title">
           <div class="section-head">
@@ -106,6 +109,25 @@
           <div class="section-title"><span class="section-icon" data-icon="book-open" aria-hidden="true"></span><h2 id="reading-title">사주 풀이</h2></div>
           <div id="reading-content"></div>
         </section>
+      </section>
+
+      <section id="compatibility" data-screen aria-labelledby="compatibility-title" hidden>
+        <div class="page-heading">
+          <a class="compatibility-back" href="#manse"><span data-icon="chevron-left" aria-hidden="true"></span>만세력</a>
+          <h1 id="compatibility-title">궁합</h1>
+        </div>
+        <section class="panel compatibility-selection" aria-labelledby="compatibility-people-title">
+          <div class="section-head">
+            <h2 id="compatibility-people-title">비교할 두 사람</h2>
+            <a class="quiet-button" href="#profiles">인물 관리</a>
+          </div>
+          <div class="compatibility-selects">
+            <div><label for="compatibility-first">첫 번째 인물</label><select id="compatibility-first"></select></div>
+            <div><label for="compatibility-second">두 번째 인물</label><select id="compatibility-second"></select></div>
+          </div>
+          <p id="compatibility-status" class="section-note" role="status"></p>
+        </section>
+        <div id="compatibility-result" hidden></div>
       </section>
 
       <section id="daily" data-screen aria-labelledby="daily-title">
