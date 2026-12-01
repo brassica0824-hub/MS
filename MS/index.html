@@ -2,36 +2,32 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#110e19">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#100f20">
     <meta name="description" content="사주 원국부터 전체 대운, 토정비결, 매일의 운세를 담은 개인 만세력">
     <title>사주온 · 나의 만세력</title>
   </head>
   <body>
     <header class="site-header">
       <div class="shell header-inner">
-        <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">✦</span><strong>사주온</strong></a>
-        <nav aria-label="주 메뉴">
-          <a class="active" href="#manse">만세력</a>
-          <a href="#daewoon">대운</a>
-          <a href="#tojeong">토정비결</a>
-          <a href="#daily">일일 운세</a>
-        </nav>
-        <span class="timezone"><span data-icon="clock" aria-hidden="true"></span> 한국 표준시</span>
+        <a class="brand" href="#daily" aria-label="사주온 홈"><span class="brand-mark" aria-hidden="true">✦</span><strong>사주온</strong></a>
+        <div class="header-actions">
+          <button id="install-app" class="icon-button install-button" type="button" aria-label="사주온 설치" hidden><span data-icon="download" aria-hidden="true"></span></button>
+          <a class="header-profile" href="#profiles" aria-label="사주 프로필 관리">
+            <span data-icon="circle-user-round" aria-hidden="true"></span><span id="active-profile-name">내 사주</span><span data-icon="chevron-right" aria-hidden="true"></span>
+          </a>
+        </div>
       </div>
     </header>
-    <main class="shell" id="home">
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-content">
-          <p class="eyebrow"><span aria-hidden="true">✧</span> 나의 사주 만세력</p>
-          <h1 id="hero-title">나를 이루는<br><em>여덟 글자</em></h1>
-          <p class="hero-copy">태어난 순간의 사주부터 오늘의 운세까지.</p>
-        </div>
-      </section>
 
-      <div id="manse" class="chart-layout">
+    <main class="shell">
+      <section id="profiles" data-screen aria-labelledby="profiles-title" hidden>
+        <div class="page-heading">
+          <p class="page-kicker">사주 프로필 관리</p>
+          <h1 id="profiles-title">출생 정보</h1>
+        </div>
         <section class="panel birth-panel" aria-labelledby="birth-title">
-          <div class="section-title"><span class="section-icon" data-icon="calendar-days" aria-hidden="true"></span><h2 id="birth-title">출생 정보</h2></div>
+          <h2 id="birth-title" class="visually-hidden">출생 정보 입력</h2>
           <div class="profile-picker">
             <label for="profile-select">사주 프로필</label>
             <div class="profile-controls">
@@ -82,7 +78,13 @@
             <p class="form-error" role="alert" hidden></p>
           </form>
         </section>
+      </section>
 
+      <section id="manse" data-screen aria-labelledby="manse-title" hidden>
+        <div class="page-heading">
+          <p class="page-kicker">사주팔자와 오행</p>
+          <h1 id="manse-title">만세력</h1>
+        </div>
         <section class="panel pillars-panel" aria-labelledby="pillars-title">
           <div class="section-head">
             <div class="section-title"><span class="section-icon" data-icon="layout-grid" aria-hidden="true"></span><h2 id="pillars-title">나의 사주팔자</h2></div>
@@ -92,21 +94,25 @@
           <div id="pillar-grid" class="pillar-grid"></div>
           <p id="lunar-line" class="lunar-line"></p>
         </section>
-      </div>
 
-      <section class="panel elements-panel" aria-labelledby="elements-title">
-        <div class="section-head">
-          <div class="section-title"><span class="section-icon" data-icon="chart-no-axes-column" aria-hidden="true"></span><h2 id="elements-title">오행 분포</h2></div>
-          <span class="muted micro">원국의 겉글자 8개 기준</span>
-        </div>
-        <div id="element-grid" class="element-grid"></div>
+        <section class="panel elements-panel" aria-labelledby="elements-title">
+          <div class="section-head">
+            <div class="section-title"><span class="section-icon" data-icon="chart-no-axes-column" aria-hidden="true"></span><h2 id="elements-title">오행 분포</h2></div>
+            <span class="muted micro">겉글자 8개 기준</span>
+          </div>
+          <div id="element-grid" class="element-grid"></div>
+        </section>
+        <section id="reading" class="panel feature-panel" aria-labelledby="reading-title">
+          <div class="section-title"><span class="section-icon" data-icon="book-open" aria-hidden="true"></span><h2 id="reading-title">사주 풀이</h2></div>
+          <div id="reading-content"></div>
+        </section>
       </section>
 
-      <section id="daily" class="panel feature-panel" aria-labelledby="daily-title">
-        <div class="section-head feature-head">
+      <section id="daily" data-screen aria-labelledby="daily-title">
+        <div class="page-heading today-heading">
           <div>
-            <div class="section-title"><span class="section-icon" data-icon="sun" aria-hidden="true"></span><h2 id="daily-title">일일 운세</h2></div>
-            <p class="section-subtitle">한국 날짜에 맞춰 매일 바뀝니다.</p>
+            <p id="daily-date-label" class="page-kicker"></p>
+            <h1 id="daily-title">일일 운세</h1>
           </div>
           <div class="date-controls">
             <button type="button" id="previous-day" class="icon-button" aria-label="이전 날짜"><span data-icon="chevron-left" aria-hidden="true"></span></button>
@@ -116,46 +122,67 @@
           </div>
         </div>
         <div id="daily-content" aria-live="polite"></div>
-        <div class="alert-tools">
-          <button type="button" id="download-reminders" class="quiet-button">운세 알림 캘린더 받기</button>
-          <p class="section-note">캘린더에 가져오면 내일부터 365일 동안 오전 9시(한국 시간)에 각 운세를 확인할 수 있습니다.</p>
-        </div>
-      </section>
-
-      <section id="reading" class="panel feature-panel" aria-labelledby="reading-title">
-        <div class="section-title"><span class="section-icon" data-icon="book-open" aria-hidden="true"></span><h2 id="reading-title">사주 풀이</h2></div>
-        <div id="reading-content"></div>
-      </section>
-
-      <section id="daewoon" class="panel feature-panel" aria-labelledby="daewoon-title">
-        <div class="section-head">
-          <div class="section-title"><span class="section-icon" data-icon="route" aria-hidden="true"></span><h2 id="daewoon-title">전체 대운</h2></div>
-          <span id="luck-direction" class="outline-label"></span>
-        </div>
-        <p id="luck-description" class="section-subtitle"></p>
-        <div id="luck-content"></div>
-        <p class="section-note">대운 시작 나이는 절입까지의 시간을 3일당 1년으로 환산합니다. 표에는 반올림 나이와 환산 시작일을 함께 표시합니다.</p>
-      </section>
-
-      <section id="tojeong" class="panel feature-panel" aria-labelledby="tojeong-title">
-        <div class="section-head feature-head">
+        <div class="alert-tools panel">
+          <span class="reminder-icon" data-icon="calendar-days" aria-hidden="true"></span>
           <div>
-            <div class="section-title"><span class="section-icon" data-icon="scroll-text" aria-hidden="true"></span><h2 id="tojeong-title">토정비결</h2></div>
-            <p class="section-subtitle">전통 144괘로 보는 한 해의 총운과 음력 월별 운세</p>
+            <h2>매일 오전 9시 운세</h2>
+            <p class="section-note">한국 시간 기준 365일치 캘린더 일정</p>
           </div>
-          <label class="year-select"><span class="visually-hidden">토정비결 조회 연도</span><select id="fortune-year"></select></label>
+          <button type="button" id="download-reminders" class="quiet-button" aria-label="운세 알림 캘린더 받기"><span data-icon="download" aria-hidden="true"></span><span>캘린더 받기</span></button>
         </div>
-        <div id="annual-content" aria-live="polite"></div>
+      </section>
+
+      <section id="daewoon" data-screen aria-labelledby="daewoon-title" hidden>
+        <div class="page-heading">
+          <p class="page-kicker">10년마다 이어지는 흐름</p>
+          <h1 id="daewoon-title">전체 대운</h1>
+        </div>
+        <div class="panel">
+          <div class="section-head">
+            <div class="section-title"><span class="section-icon" data-icon="route" aria-hidden="true"></span><h2>대운 일람</h2></div>
+            <span id="luck-direction" class="outline-label"></span>
+          </div>
+          <p id="luck-description" class="section-subtitle"></p>
+          <div id="luck-content"></div>
+          <p class="section-note">대운 시작 나이는 절입까지의 시간을 3일당 1년으로 환산합니다. 표에는 반올림 나이와 환산 시작일을 함께 표시합니다.</p>
+        </div>
+      </section>
+
+      <section id="tojeong" data-screen aria-labelledby="tojeong-title" hidden>
+        <div class="page-heading">
+          <p class="page-kicker">전통 144괘로 보는 한 해</p>
+          <h1 id="tojeong-title">토정비결</h1>
+        </div>
+        <div class="panel">
+          <div class="section-head feature-head">
+            <div>
+              <div class="section-title"><span class="section-icon" data-icon="scroll-text" aria-hidden="true"></span><h2>연간 운세</h2></div>
+              <p class="section-subtitle">총운과 음력 월별 운세</p>
+            </div>
+            <label class="year-select"><span class="visually-hidden">토정비결 조회 연도</span><select id="fortune-year"></select></label>
+          </div>
+          <div id="annual-content" aria-live="polite"></div>
+        </div>
       </section>
     </main>
 
     <footer class="site-footer shell">
-      <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">✦</span><strong>사주온</strong></a>
-      <div>
-        <p>사주와 운세는 전통 해석에 따른 참고용입니다.</p>
-        <p>한국 표준시 · 입춘 및 절입 · 자정 일진 변경 · 출생지 태양시 보정 미적용</p>
-      </div>
+      <p>전통 해석에 따른 참고용 운세입니다.</p>
+      <p>한국 표준시 · 입춘 및 절입 · 자정 일진 변경 · 출생지 태양시 보정 미적용</p>
     </footer>
+    <nav class="app-nav" aria-label="주 메뉴">
+      <a href="#daily" class="active" aria-current="page"><span data-icon="sun" aria-hidden="true"></span>운세</a>
+      <a href="#manse"><span data-icon="layout-grid" aria-hidden="true"></span>만세력</a>
+      <a href="#daewoon"><span data-icon="route" aria-hidden="true"></span>대운</a>
+      <a href="#tojeong"><span data-icon="scroll-text" aria-hidden="true"></span>토정비결</a>
+    </nav>
+    <dialog id="install-guide" aria-labelledby="install-title">
+      <form method="dialog">
+        <h2 id="install-title">사주온을 홈 화면에 추가</h2>
+        <p id="install-instructions"></p>
+        <button class="primary-button" type="submit">확인</button>
+      </form>
+    </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -4,11 +4,10 @@ import {
   koreanDate, pad, readingFor, shiftDate, todayInSeoul,
 } from './calendar.js';
 import { fortuneCalendar } from './reminders.js';
-import { loadProfiles, newProfileId, removeProfile, storeProfile } from './profiles.js';
+import { loadOwnProfile, loadProfiles, newProfileId, removeProfile, storeProfile } from './profiles.js';
 
 import calendarIcon from 'lucide-static/icons/calendar-days.svg?raw';
 import gridIcon from 'lucide-static/icons/layout-grid.svg?raw';
-import clockIcon from 'lucide-static/icons/clock.svg?raw';
 import sparklesIcon from 'lucide-static/icons/sparkles.svg?raw';
 import rightIcon from 'lucide-static/icons/arrow-right.svg?raw';
 import barsIcon from 'lucide-static/icons/chart-no-axes-column.svg?raw';
@@ -23,12 +22,14 @@ import coinIcon from 'lucide-static/icons/coins.svg?raw';
 import heartIcon from 'lucide-static/icons/heart.svg?raw';
 import leafIcon from 'lucide-static/icons/leaf.svg?raw';
 import plusIcon from 'lucide-static/icons/plus.svg?raw';
+import userIcon from 'lucide-static/icons/circle-user-round.svg?raw';
+import downloadIcon from 'lucide-static/icons/download.svg?raw';
 
 const icons = {
-  'calendar-days': calendarIcon, 'layout-grid': gridIcon, clock: clockIcon, sparkles: sparklesIcon,
+  'calendar-days': calendarIcon, 'layout-grid': gridIcon, sparkles: sparklesIcon,
   'arrow-right': rightIcon, 'chart-no-axes-column': barsIcon, sun: sunIcon,
   'chevron-left': previousIcon, 'chevron-right': nextIcon, 'book-open': bookIcon,
-  route: routeIcon, 'scroll-text': scrollIcon, plus: plusIcon,
+  route: routeIcon, 'scroll-text': scrollIcon, plus: plusIcon, 'circle-user-round': userIcon, download: downloadIcon,
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -44,6 +45,7 @@ const profileName = fields.profileName;
 const profiles = loadProfiles();
 const self = 'self';
 let ownProfile;
+let ownProfileIsExample;
 let activeProfileId = self;
 let addingProfile = false;
 let today = todayInSeoul();
@@ -65,7 +67,7 @@ function localProfile() {
   } catch {
     // A missing or malformed local configuration falls back to the example.
   }
-  return demo;
+  return null;
 }
 
 function populateForm(profile) {
@@ -81,7 +83,7 @@ function populateForm(profile) {
 }
 
 function renderProfileControls() {
-  const options = [new Option('내 사주', self)];
+  const options = [new Option(ownProfileIsExample ? '예시 사주' : '내 사주', self)];
   for (const [id, { name }] of profiles) {
     options.push(new Option(name, id));
   }
@@ -120,7 +122,8 @@ const pillarLabels = { hour: ['시주', '時柱'], day: ['일주', '日柱'], mo
 function renderPillars() {
   const { profile, solar, lunar, pillars } = chart;
   const name = profiles.get(activeProfileId)?.name;
-  $('#pillars-title').textContent = name ? `${name}의 사주팔자` : '나의 사주팔자';
+  $('#active-profile-name').textContent = name ?? (ownProfileIsExample ? '예시 사주' : '내 사주');
+  $('#pillars-title').textContent = name ? `${name}의 사주팔자` : ownProfileIsExample ? '예시 사주팔자' : '나의 사주팔자';
   $('#profile-line').textContent = `양력 ${koreanDate(solar)} ${pad(profile.hour)}:${pad(profile.minute)} · ${profile.gender === 'male' ? '남성' : '여성'}`;
   $('#lunar-line').innerHTML = `<span aria-hidden="true">☾</span> 음력 ${lunar.year}년 ${lunar.isLeapMonth ? '윤' : ''}${lunar.month}월 ${lunar.day}일`;
   $('#pillar-grid').innerHTML = pillars.map((pillar) => {
@@ -179,7 +182,7 @@ function renderLuck() {
       <tr class="${cycle === active ? 'current-cycle' : ''}">
         <th scope="row">${cycle.age}세${cycle === active ? '<span class="current-dot" aria-label="현재 대운">●</span>' : ''}</th>
         <td><strong>${cycle.korean}</strong> <span class="muted">${cycle.hanja}</span></td>
-        <td>${cycle.start} ~ ${shiftDate(cycle.end, -1)}</td>
+        <td class="cycle-period"><time>${cycle.start}</time> <span>~</span> <time>${shiftDate(cycle.end, -1)}</time></td>
         <td>${cycle.stem} · ${cycle.branch}</td>
       </tr>`).join('');
   $('#luck-content').innerHTML = `${current}
@@ -189,6 +192,8 @@ function renderLuck() {
     </table></div>`;
 }
 
+const displayDate = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long', timeZone: 'UTC' });
+
 function renderDaily() {
   const fortune = dailyFortune(chart, selectedDate);
   const sections = [
@@ -197,6 +202,8 @@ function renderDaily() {
     [heartIcon, '관계·애정운', fortune.relationships],
     [leafIcon, '건강·생활운', fortune.wellness],
   ];
+  $('#daily-date-label').textContent = displayDate.format(new Date(`${selectedDate}T00:00:00Z`));
+  $('#daily-title').textContent = selectedDate === today ? '오늘의 운세' : '일일 운세';
   fortuneDate.value = selectedDate;
   $('#previous-day').disabled = selectedDate <= fortuneDate.min;
   $('#next-day').disabled = selectedDate >= fortuneDate.max;
@@ -204,9 +211,10 @@ function renderDaily() {
   $('#daily-content').innerHTML = `
     <article class="daily-summary">
       <span class="outline-label">${selectedDate === today ? '오늘의 총운' : '총운'} · ${fortune.ganji}일 ${fortune.hanja}</span>
-      <h3>${fortune.title}</h3>
+      <h2>${fortune.title}</h2>
       <p>${fortune.summary}</p>
     </article>
+    <h2 class="daily-grid-title">분야별 운세</h2>
     <div class="daily-grid">${sections.map(([icon, title, description]) => `
       <article><h3><span class="mini-icon" aria-hidden="true">${icon}</span>${title}</h3><p>${description}</p></article>`).join('')}</div>`;
 }
@@ -308,11 +316,15 @@ form.addEventListener('submit', (event) => {
       renderProfileControls();
     } else {
       ownProfile = birth;
+      ownProfileIsExample = false;
+      const stored = storeProfile(self, { birth });
+      profileStatus.textContent = stored ? '내 출생 정보를 이 브라우저에 저장했습니다.' : '내 출생 정보는 현재 탭에서만 유지됩니다.';
+      renderProfileControls();
     }
     chart = nextChart;
     errorLine.hidden = true;
     render();
-    if (matchMedia('(max-width: 760px)').matches) $('#pillars-title').scrollIntoView({ block: 'start' });
+    location.hash = '#manse';
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     errorLine.textContent = error.message;
@@ -358,17 +370,64 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 window.addEventListener('focus', refreshDate);
 setInterval(refreshDate, 15000);
 
-const navLinks = [...document.querySelectorAll('nav a')];
-function updateNav() {
-  const current = navLinks.find((link) => link.hash === location.hash) ?? navLinks[0];
-  for (const link of navLinks) {
-    link.classList.toggle('active', link === current);
-    if (link === current) link.setAttribute('aria-current', 'location');
+const screens = [...document.querySelectorAll('[data-screen]')];
+const screenLinks = [...document.querySelectorAll('.app-nav a, .header-profile')];
+
+function showScreen(event) {
+  const screen = screens.find(({ id }) => `#${id}` === location.hash) ?? $('#daily');
+  for (const item of screens) item.hidden = item !== screen;
+  for (const link of screenLinks) {
+    const current = link.hash === `#${screen.id}`;
+    link.classList.toggle('active', current);
+    if (current) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (event) {
+    const heading = screen.querySelector('h1');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
 }
-window.addEventListener('hashchange', updateNav);
-updateNav();
+window.addEventListener('hashchange', showScreen);
 
-ownProfile = localProfile();
+const storedOwnProfile = loadOwnProfile() ?? localProfile();
+ownProfile = storedOwnProfile ?? demo;
+ownProfileIsExample = !storedOwnProfile;
 activateProfile(self);
+showScreen();
+
+if (import.meta.env.MODE === 'app' && window.isSecureContext && 'serviceWorker' in navigator) {
+  const installButton = $('#install-app');
+  let installPrompt;
+  const standalone = matchMedia('(display-mode: standalone)');
+  const isInstalled = () => standalone.matches || navigator.standalone === true;
+  installButton.hidden = isInstalled();
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.hidden = isInstalled();
+  });
+  window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    installButton.hidden = true;
+  });
+  standalone.addEventListener('change', () => { installButton.hidden = isInstalled(); });
+  installButton.addEventListener('click', async () => {
+    if (installPrompt) {
+      const prompt = installPrompt;
+      installPrompt = null;
+      await prompt.prompt();
+      return;
+    }
+    const isAppleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    $('#install-instructions').textContent = isAppleMobile
+      ? 'Safari의 공유 메뉴에서 홈 화면에 추가를 선택하세요.'
+      : '브라우저 메뉴에서 앱 설치 또는 홈 화면에 추가를 선택하세요.';
+    $('#install-guide').showModal();
+  });
+  navigator.serviceWorker.register('./sw.js').catch((error) => {
+    console.warn('오프라인 앱을 준비하지 못했습니다.', error);
+  });
+}

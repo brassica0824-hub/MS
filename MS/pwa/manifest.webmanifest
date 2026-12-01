@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "사주온",
+  "short_name": "사주온",
+  "description": "사주 원국, 대운, 토정비결과 오늘의 운세",
+  "lang": "ko",
+  "start_url": "./#daily",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#100f20",
+  "background_color": "#100f20",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

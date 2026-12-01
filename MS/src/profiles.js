@@ -8,6 +8,19 @@ export function newProfileId() {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+export function loadOwnProfile() {
+  try {
+    const entry = JSON.parse(localStorage.getItem(prefix + 'self'));
+    if (entry) {
+      calculateProfile(entry.birth);
+      return entry.birth;
+    }
+  } catch {
+    // The configured default remains available if storage is blocked or invalid.
+  }
+  return null;
+}
+
 export function loadProfiles() {
   const profiles = new Map();
   try {

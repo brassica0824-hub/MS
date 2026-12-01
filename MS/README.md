@@ -7,9 +7,14 @@
 - `npm ci`로 의존성을 설치합니다.
 - `npm run dev`로 개발 서버를 실행합니다.
 - `npm test`로 달력 계산과 운세 알림 파일을 검증합니다.
-- `npm run build`로 오프라인에서 열 수 있는 단일 파일 `dist/index.html`을 생성합니다.
+- `npm run build`로 브라우저에서 파일로 열 수 있는 단일 HTML `dist/index.html`을 생성합니다.
+- `npm run build:app`으로 설치형 웹앱을 `dist-app/`에 생성하고, `npm run preview:app`으로 로컬에서 확인합니다.
 
-개인 프로필을 기본값으로 쓰려면 Git에서 제외되는 `.env.local`의 `VITE_LOCAL_PROFILE`에 출생 정보 JSON을 설정합니다. 키는 `year`, `month`, `day`, `hour`, `minute`, `calendar`(`solar` 또는 `lunar`), `gender`(`male` 또는 `female`), 선택 사항 `leap`입니다. 기본 프로필은 빌드 결과물에 포함되므로 개인용 HTML은 공유하기 전에 프로필 설정을 제거하고 다시 빌드하세요.
+## 설치형 앱
+
+`dist-app/`의 파일을 같은 폴더 구조로 HTTPS 정적 호스팅에 올리면 설치할 수 있습니다. Android Chrome의 앱 설치 메뉴 또는 iPhone Safari의 공유 메뉴에서 홈 화면에 추가하세요. 설치형 앱은 예시 사주로 시작하며, 오른쪽 상단의 프로필 메뉴에서 본인 출생 정보를 저장할 수 있습니다. 초기 접속에서 오프라인 준비가 완료되면 네트워크 없이 계산할 수 있습니다.
+
+개인 프로필을 기본값으로 쓰려면 Git에서 제외되는 `.env.local`의 `VITE_LOCAL_PROFILE`에 출생 정보 JSON을 설정합니다. 키는 `year`, `month`, `day`, `hour`, `minute`, `calendar`(`solar` 또는 `lunar`), `gender`(`male` 또는 `female`), 선택 사항 `leap`입니다. 이 설정은 개인용 단일 HTML에 포함됩니다. 설치형 웹앱 빌드는 예시 사주를 사용합니다.
 
 **인물 추가**에서 이름 또는 별명과 출생 정보를 저장하세요. 사주 프로필 목록에서 다른 인물로 전환할 수 있으며, 선택한 인물의 정보는 수정하거나 삭제할 수 있습니다. 추가한 인물은 현재 브라우저에 저장됩니다.
 

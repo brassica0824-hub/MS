@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "build:app": "vite build --mode app && node scripts/version-app-cache.js",
+    "preview:app": "vite preview --mode app"
   },
   "dependencies": {
     "korean-lunar-calendar": "0.4.0",
