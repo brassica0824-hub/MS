@@ -1,6 +1,6 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = `sajuon:${scope.pathname}:`;
-const cacheName = `${cachePrefix}5ed6b321a1789645`;
+const cacheName = `${cachePrefix}c3d5e7d1df0d6adf`;
 const shell = new URL('index.html', scope);
 const assets = [
   shell.href,
