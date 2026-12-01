@@ -4,6 +4,7 @@ import {
   koreanDate, pad, readingFor, shiftDate, todayInSeoul,
 } from './calendar.js';
 import { fortuneCalendar } from './reminders.js';
+import { mountFortuneChat } from './fortune-chat.js';
 import { loadOwnProfile, loadProfiles, newProfileId, removeProfile, storeProfile } from './profiles.js';
 
 import calendarIcon from 'lucide-static/icons/calendar-days.svg?raw';
@@ -26,12 +27,15 @@ import leafIcon from 'lucide-static/icons/leaf.svg?raw';
 import plusIcon from 'lucide-static/icons/plus.svg?raw';
 import userIcon from 'lucide-static/icons/circle-user-round.svg?raw';
 import downloadIcon from 'lucide-static/icons/download.svg?raw';
+import messageIcon from 'lucide-static/icons/message-circle.svg?raw';
+import closeIcon from 'lucide-static/icons/x.svg?raw';
 
 const icons = {
   'calendar-days': calendarIcon, 'layout-grid': gridIcon, sparkles: sparklesIcon,
   'arrow-right': rightIcon, 'chart-no-axes-column': barsIcon, sun: sunIcon,
   'chevron-left': previousIcon, 'chevron-right': nextIcon, 'book-open': bookIcon,
   route: routeIcon, 'scroll-text': scrollIcon, plus: plusIcon, 'circle-user-round': userIcon, download: downloadIcon,
+  'message-circle': messageIcon, x: closeIcon,
 };
 const dailyIcons = {
   wealth: coinIcon, work: bagIcon, 'job-change': signpostIcon,
@@ -402,6 +406,10 @@ ownProfile = storedOwnProfile ?? demo;
 ownProfileIsExample = !storedOwnProfile;
 activateProfile(self);
 showScreen();
+mountFortuneChat(() => ({
+  chart, date: selectedDate, year: Number(fortuneYear.value),
+  profileName: $('#active-profile-name').textContent,
+}));
 
 if (import.meta.env.MODE === 'app' && window.isSecureContext && 'serviceWorker' in navigator) {
   const installButton = $('#install-app');

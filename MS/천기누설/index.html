@@ -175,7 +175,36 @@
       <a href="#manse"><span data-icon="layout-grid" aria-hidden="true"></span>만세력</a>
       <a href="#daewoon"><span data-icon="route" aria-hidden="true"></span>대운</a>
       <a href="#tojeong"><span data-icon="scroll-text" aria-hidden="true"></span>토정비결</a>
+      <button id="open-fortune-chat" type="button" aria-haspopup="dialog" aria-controls="fortune-chat" aria-expanded="false"><span data-icon="message-circle" aria-hidden="true"></span>AI 상담</button>
     </nav>
+    <dialog id="fortune-chat" aria-labelledby="chat-title">
+      <header class="chat-header">
+        <div>
+          <h2 id="chat-title">운세 상담</h2>
+          <p id="chat-context"></p>
+        </div>
+        <button id="close-fortune-chat" class="icon-button" type="button" aria-label="상담 닫기" autofocus><span data-icon="x" aria-hidden="true"></span></button>
+      </header>
+      <div class="chat-tools">
+        <span id="chat-mode" class="outline-label">운세 안내</span>
+        <button id="chat-enable-model" class="quiet-button" type="button" hidden>기기 AI 켜기</button>
+        <button id="chat-reset" class="quiet-button" type="button">새 대화</button>
+      </div>
+      <div id="chat-log" class="chat-log" role="log" aria-label="상담 대화"></div>
+      <div class="chat-questions" aria-label="추천 질문">
+        <button type="button" data-chat-question="총운 알려줘">총운</button>
+        <button type="button" data-chat-question="재물운이 궁금해">재물운</button>
+        <button type="button" data-chat-question="이직운을 알려줘">이직운</button>
+        <button type="button" data-chat-question="애정운은 어때?">애정운</button>
+      </div>
+      <form class="chat-form">
+        <label class="visually-hidden" for="chat-question">질문</label>
+        <input id="chat-question" name="question" type="text" maxlength="400" enterkeyhint="send" autocomplete="off" placeholder="궁금한 내용을 입력하세요">
+        <button class="primary-button" type="submit">보내기</button>
+      </form>
+      <p id="chat-status" class="chat-status" role="status"></p>
+      <a class="chat-external" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT 열기 <span aria-hidden="true">↗</span></a>
+    </dialog>
     <dialog id="install-guide" aria-labelledby="install-title">
       <form method="dialog">
         <h2 id="install-title">홈 화면에 앱 추가</h2>

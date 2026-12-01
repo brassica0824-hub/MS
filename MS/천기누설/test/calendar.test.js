@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { annualFortune, calculateProfile, dailyFortune, todayInSeoul } from '../src/calendar.js';
+import { answerFortuneQuestion } from '../src/fortune-chat.js';
 import { fortuneCalendar } from '../src/reminders.js';
 
 const sample = { year: 1988, month: 6, day: 24, hour: 8, minute: 50, calendar: 'solar', gender: 'male' };
@@ -59,4 +60,21 @@ test('calendar events for different profiles use distinct IDs', () => {
   assert.match(own, /UID:20260103@daily\.sajuon/);
   assert.match(other, /UID:test-profile-20260103@daily\.sajuon/);
   assert.ok(other.replaceAll('\r\n ', '').includes('X-WR-CALNAME:옥황상제와 염라대왕의 천기누설 · 친구\\, 가족 일일 운세'));
+});
+
+test('fortune chat uses the requested day and keeps it for a follow-up', () => {
+  const chart = calculateProfile(sample);
+  const today = '2026-12-01';
+  const context = { chart, date: '2026-12-05', year: 2026 };
+  const tomorrow = answerFortuneQuestion('내일 이직운과 재물운 알려줘', context, undefined, today);
+  const fortune = dailyFortune(chart, '2026-12-02');
+  assert.equal(tomorrow.date, '2026-12-02');
+  assert.ok(tomorrow.text.includes(fortune.categories.find(({ key }) => key === 'job-change').description));
+  assert.ok(tomorrow.text.includes(fortune.categories.find(({ key }) => key === 'wealth').description));
+  const followUp = answerFortuneQuestion('더 자세히 알려줘', context, tomorrow, today);
+  assert.equal(followUp.date, tomorrow.date);
+  assert.notEqual(followUp.text, tomorrow.text);
+  assert.match(answerFortuneQuestion('모레는?', context, tomorrow, today).text, /이직운 · 2026년 12월 3일/);
+  assert.match(answerFortuneQuestion('토정비결 음력 3월', context).text, /2026년 토정비결 · 음력 3월/);
+  assert.equal(answerFortuneQuestion('세계에서 가장 높은 산이 뭐야?', context), null);
 });
