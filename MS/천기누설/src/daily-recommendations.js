@@ -3,15 +3,15 @@ import { dailyFortune, ELEMENTS, ELEMENT_INFO, parseDate, shiftDate } from './ca
 const applicationGuides = {
   submit: {
     title: '제출하기 좋은 날',
-    description: '준비한 경험을 보여 주거나 마무리한 결과를 전하는 흐름이에요. 지원 요건과 첨부 파일을 확인했다면 이력서를 보내 보세요.',
+    description: '가다듬어 둔 경험과 성과를 내보일 만하구나. 지원 요건과 첨부 파일을 살핀 뒤 이력서를 보내어라.',
   },
   review: {
     title: '제출 조건을 점검할 날',
-    description: '공고의 마감 시간, 자격 요건, 첨부 양식을 먼저 확인해 보세요. 마감이 가까운 공고는 일정에 맞춰 제출하세요.',
+    description: '공고의 마감과 자격, 첨부 양식을 먼저 살펴라. 마감이 가까운 공고는 정해진 때에 맞춰 보내어라.',
   },
   prepare: {
     title: '지원서를 다듬기 좋은 날',
-    description: '지원 공고 하나를 골라 요구 역량과 최근 성과를 연결해 보세요. 마감이 가까운 공고는 일정에 맞춰 제출하세요.',
+    description: '공고 하나를 골라 그곳이 바라는 재주와 최근 네가 해낸 일을 이어 보아라. 마감이 가까우면 정해진 때에 맞춰 보내어라.',
   },
 };
 
@@ -33,18 +33,18 @@ function meetingGuide({ relations }) {
   if (relations.stem === '식상' || relations.branch === '비겁') {
     return {
       title: '새 인연에 열린 날',
-      description: '취미 모임이나 지인과의 약속에서 먼저 인사를 건네 보세요. 상대와 공통 관심사를 찾아 짧은 질문으로 대화를 이어가 볼 만합니다.',
+      description: '취미 모임이나 지인과의 약속에서 가볍게 인사를 건네어라. 함께 즐기는 것을 하나 찾으면 말문을 열기 좋겠구나.',
     };
   }
   if (relations.stem === '재성' || relations.stem === '관성') {
     return {
       title: '만남의 기회를 만들어 볼 날',
-      description: '지인 소개나 공통 관심사가 있는 자리를 하나 골라 보세요. 새로 만난 사람과는 대화가 편안한지 살피며 속도를 맞춰 보세요.',
+      description: '소개 자리나 함께 즐길 모임을 하나 골라 보아라. 낯선 인연과는 대화가 편안한지 살피며 걸음을 맞추어라.',
     };
   }
   return {
     title: '가벼운 대화부터 시작할 날',
-    description: '익숙한 모임이나 편하게 연락할 수 있는 사람에게 안부를 건네 보세요. 서로에게 편한 주제를 찾는 데 시간을 써도 좋겠습니다.',
+    description: '편히 말할 수 있는 이에게 안부를 건네어라. 새로운 인연을 재촉하기보다 이야기 나누기 좋은 자리를 살펴라.',
   };
 }
 
@@ -68,7 +68,7 @@ export function dailyRecommendations(chart, fortune, lastDate) {
     application: { ...applicationGuides[applicationLevel(fortune)], dates },
     food: {
       title: dishes[index % dishes.length],
-      description: `사주 겉글자에서 적게 보이는 ${element}(${ELEMENT_INFO[element].hanja})에 해당하는 색은 ${color}이에요. 그 색의 식재료로 메뉴를 골랐어요.`,
+      description: `사주 겉글자에서 적게 보이는 ${element}(${ELEMENT_INFO[element].hanja})의 빛깔은 ${color}이니라. 그 빛깔을 담은 한 끼를 골라 보았느니라.`,
     },
     meeting: meetingGuide(fortune),
   };

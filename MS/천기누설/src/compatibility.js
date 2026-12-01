@@ -13,7 +13,7 @@ function compareStems(first, second) {
   if (gap === 0) {
     return {
       label: '같은 오행', direction: `두 사람 모두 ${first.stem}`, combination,
-      strength: '일간의 오행이 같아 비슷한 방식으로 에너지를 쓰는지 살펴볼 수 있어요. 둘 다 편하다고 느끼는 일의 속도나 대화 방식부터 찾아보세요.',
+      strength: '두 사람의 일간 오행이 같으니 힘을 쓰는 방식이 닮았는지 살펴보아라. 함께할 때 편안한 속도와 말투부터 찾아보는 것이 좋겠구나.',
     };
   }
 
@@ -22,13 +22,13 @@ function compareStems(first, second) {
   if (isSupporting) {
     return {
       label: '상생', direction: `${from} → ${to}`, combination,
-      strength: `${from}의 기운이 ${to}를 돕는 관계로 읽어요. 함께할 일에서 각자가 자연스럽게 맡게 되는 역할과 상대에게 고마웠던 지원을 짚어 보세요.`,
+      strength: `${from}의 기운이 ${to}를 돕는 흐름으로 읽느니라. 함께할 때 서로 어떤 몫을 맡는지 살피고 고마웠던 일을 말하여라.`,
     };
   }
 
   return {
     label: '상극', direction: `${from} → ${to}`, combination,
-    strength: `${from}이 ${to}를 조절하는 관계로 읽어요. 둘의 기준이 다를 때 한 사람이 살핀 부분을 다른 사람이 보완할 수 있는지 생각해 보세요.`,
+    strength: `${from}이 ${to}를 조절하는 흐름으로 읽느니라. 기준이 엇갈리거든 서로 놓친 대목을 채워 줄 수 있을지 살펴라.`,
   };
 }
 
@@ -37,24 +37,24 @@ function compareBranches(first, second) {
   if (findPair(branchUnions, first.names[1], second.names[1])) {
     return {
       label: '육합', branches,
-      adjustment: '일지 육합은 익숙함을 느끼는 조합으로 해석해요. 편안한 관계에서도 혼자 필요한 시간과 함께 보내고 싶은 시간을 서로 말해 보세요.',
+      adjustment: '일지 육합은 서로에게 익숙함을 느끼기 쉬운 조합으로 보느니라. 편안한 사이라도 홀로 쉴 때와 함께할 때는 말로 맞추어라.',
     };
   }
   if (findPair(branchClashes, first.names[1], second.names[1])) {
     return {
       label: '육충', branches,
-      adjustment: '일지 육충은 생활 속도나 변화에 반응하는 방식의 차이를 살피는 단서예요. 일정이 바뀌거나 의견이 갈릴 때 서로 어떻게 알려 줄지 정해 보세요.',
+      adjustment: '일지 육충은 두 사람이 달라진 일상에 어떻게 반응하는지 살피는 단서로구나. 약속이 바뀌거나 뜻이 갈릴 때 어찌 알릴지 미리 정하여라.',
     };
   }
   if (first.names[1] === second.names[1]) {
     return {
       label: '같은 일지', branches,
-      adjustment: '일지가 같아 비슷한 생활 리듬을 느낄 수 있어요. 같은 방식이 익숙해도 쉬는 시간이나 연락 빈도처럼 각자 원하는 점은 따로 확인해 보세요.',
+      adjustment: '일지가 같으니 생활 속도가 닮았다고 느낄 수 있느니라. 쉬는 시간과 연락 횟수는 서로 바라는 바를 따로 물어라.',
     };
   }
   return {
     label: '서로 다른 일지', branches,
-    adjustment: '각자가 편안해하는 일상의 방식부터 살펴보세요. 연락 빈도, 약속 시간, 혼자 쉬는 시간 중 하나를 골라 서로의 기준을 이야기해 보세요.',
+    adjustment: '각자가 편안히 여기는 일상을 살펴보아라. 연락과 약속, 혼자 쉬는 때 가운데 하나를 골라 뜻을 나누어라.',
   };
 }
 
