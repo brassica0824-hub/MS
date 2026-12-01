@@ -18,6 +18,8 @@ Codex는 [저장소 작업 지침](../../AGENTS.md)에 따라 화면 설계, UI 
 
 공식 [UI/UX Pro Max v2.15.0](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/v2.15.0)의 Codex 설치 파일을 사용합니다. MIT 라이선스는 스킬 폴더에 있습니다.
 
+저장소에는 [Impeccable v4.12.1](../../.agents/skills/impeccable/SKILL.md)도 설치되어 있습니다. Codex에서 `$impeccable`로 디자인 작업이나 UI 검토에 사용할 수 있습니다.
+
 ## 설치형 앱
 
 `dist-app/`의 파일을 같은 폴더 구조로 HTTPS 정적 호스팅에 올리면 설치할 수 있습니다. Android Chrome의 앱 설치 메뉴 또는 iPhone Safari의 공유 메뉴에서 홈 화면에 추가하세요. 설치형 앱은 예시 사주로 시작하며, 오른쪽 상단의 프로필 메뉴에서 본인 출생 정보를 저장할 수 있습니다. 초기 접속에서 오프라인 준비가 완료되면 네트워크 없이 계산할 수 있습니다.
