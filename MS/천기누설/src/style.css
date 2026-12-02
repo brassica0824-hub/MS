@@ -115,6 +115,9 @@ form { display: grid; gap: 16px; margin-top: 22px; }
 .profile-controls button { display: flex; align-items: center; gap: 5px; font-size: 12px; }
 .profile-controls svg { width: 14px; height: 14px; }
 .profile-picker .section-note { margin-top: 5px; }
+#profile-privacy { word-break: keep-all; }
+#profile-status:empty { margin: 0; }
+#clear-legacy-profiles { margin-top: 16px; min-height: 44px; }
 .profile-name { display: grid; gap: 6px; }
 .profile-name input { width: 100%; min-height: 40px; border: 1px solid #383653; border-radius: 8px; background: #141326; color: #f1edff; padding: 7px 10px; }
 .profile-action { justify-self: end; min-height: 32px; font-size: 12px; }

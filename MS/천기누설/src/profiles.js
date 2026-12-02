@@ -1,61 +1,26 @@
-import { calculateProfile } from './calendar.js';
-
-const prefix = 'sajuon.profile.v1.';
-const idPattern = /^[0-9a-f]{32}$/;
+const legacyKeyPattern = /^sajuon\.profile\.v1\.(self|[0-9a-f]{32})$/;
 
 export function newProfileId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export function loadOwnProfile() {
-  try {
-    const entry = JSON.parse(localStorage.getItem(prefix + 'self'));
-    if (entry) {
-      calculateProfile(entry.birth);
-      return entry.birth;
-    }
-  } catch {
-    // The configured default remains available if storage is blocked or invalid.
-  }
-  return null;
+function legacyKeys(storage) {
+  return Object.keys(storage).filter((key) => legacyKeyPattern.test(key));
 }
 
-export function loadProfiles() {
-  const profiles = new Map();
+export function hasLegacyProfiles() {
   try {
-    for (let index = 0; index < localStorage.length; index++) {
-      const key = localStorage.key(index);
-      if (!key?.startsWith(prefix)) continue;
-      const id = key.slice(prefix.length);
-      if (!idPattern.test(id)) continue;
-      try {
-        const entry = JSON.parse(localStorage.getItem(key));
-        if (typeof entry?.name !== 'string' || !entry.name.trim() || entry.name.length > 30) continue;
-        calculateProfile(entry.birth);
-        profiles.set(id, { ...entry, stored: true });
-      } catch {
-        // Skip invalid entries so valid profiles remain accessible.
-      }
-    }
-  } catch {
-    // Browsers may disable storage for local files or private windows.
-  }
-  return profiles;
-}
-
-export function storeProfile(id, entry) {
-  try {
-    localStorage.setItem(prefix + id, JSON.stringify(entry));
-    return true;
+    return legacyKeys(localStorage).length > 0;
   } catch {
     return false;
   }
 }
 
-export function removeProfile(id) {
+export function clearLegacyProfiles() {
   try {
-    localStorage.removeItem(prefix + id);
+    const storage = localStorage;
+    for (const key of legacyKeys(storage)) storage.removeItem(key);
     return true;
   } catch {
     return false;

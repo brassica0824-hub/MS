@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     publicDir: app ? 'pwa' : false,
-    define: app ? { 'import.meta.env.VITE_LOCAL_PROFILE': 'null' } : {},
+    envDir: false,
     build: { outDir: app ? 'dist-app' : 'dist' },
     plugins: [
       viteSingleFile(),

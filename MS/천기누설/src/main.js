@@ -8,7 +8,7 @@ import { mountFortuneChat } from './fortune-chat.js';
 import { mountCompatibility } from './compatibility.js';
 import { dailyRecommendations } from './daily-recommendations.js';
 import { readingForCycle, themesForVerse } from './fortune-readings.js';
-import { loadOwnProfile, loadProfiles, newProfileId, removeProfile, storeProfile } from './profiles.js';
+import { clearLegacyProfiles, hasLegacyProfiles, newProfileId } from './profiles.js';
 
 import calendarIcon from 'lucide-static/icons/calendar-days.svg?raw';
 import gridIcon from 'lucide-static/icons/layout-grid.svg?raw';
@@ -55,12 +55,12 @@ const fortuneDate = $('#fortune-date');
 const fortuneYear = $('#fortune-year');
 const profileSelect = $('#profile-select');
 const profileStatus = $('#profile-status');
-const defaultProfileStatus = profileStatus.textContent;
+const clearLegacyButton = $('#clear-legacy-profiles');
 const profileName = fields.profileName;
-const profiles = loadProfiles();
+const profiles = new Map();
 const self = 'self';
-let ownProfile;
-let ownProfileIsExample;
+let ownProfile = { year: 1996, month: 5, day: 24, hour: 9, minute: 30, calendar: 'solar', gender: 'male' };
+let ownProfileIsExample = true;
 let activeProfileId = self;
 let addingProfile = false;
 let today = todayInSeoul();
@@ -70,20 +70,6 @@ let activeScreen;
 
 for (const element of document.querySelectorAll('[data-icon]')) {
   element.innerHTML = icons[element.dataset.icon];
-}
-
-const demo = { year: 1996, month: 5, day: 24, hour: 9, minute: 30, calendar: 'solar', gender: 'male' };
-function localProfile() {
-  try {
-    const value = JSON.parse(import.meta.env.VITE_LOCAL_PROFILE ?? 'null');
-    if (value) {
-      calculateProfile(value);
-      return value;
-    }
-  } catch {
-    // A missing or malformed local configuration falls back to the example.
-  }
-  return null;
 }
 
 function populateForm(profile) {
@@ -117,7 +103,7 @@ function renderProfileControls() {
   $('#add-profile').disabled = addingProfile;
   $('#cancel-profile').hidden = !addingProfile;
   $('#delete-profile').hidden = addingProfile || activeProfileId === self;
-  $('#profile-submit-label').textContent = isOtherPerson ? '저장하고 만세력 보기' : '내 만세력 보기';
+  $('#profile-submit-label').textContent = isOtherPerson ? '만세력 보기' : '내 만세력 보기';
 }
 
 function activateProfile(id) {
@@ -128,7 +114,7 @@ function activateProfile(id) {
   populateForm(chart.profile);
   profileName.value = entry?.name ?? '';
   errorLine.hidden = true;
-  profileStatus.textContent = entry && !entry.stored ? '이 프로필은 현재 탭에서만 유지됩니다.' : defaultProfileStatus;
+  profileStatus.textContent = '';
   renderProfileControls();
   render();
 }
@@ -368,14 +354,21 @@ $('#cancel-profile').addEventListener('click', () => {
 $('#delete-profile').addEventListener('click', () => {
   const entry = profiles.get(activeProfileId);
   if (!entry || !window.confirm(`‘${entry.name}’ 프로필을 삭제할까요?`)) return;
-  if (entry.stored && !removeProfile(activeProfileId)) {
-    profileStatus.textContent = '브라우저에서 프로필을 삭제하지 못했습니다.';
-    return;
-  }
   profiles.delete(activeProfileId);
   activateProfile(self);
   profileStatus.textContent = '프로필을 삭제했습니다.';
   profileSelect.focus();
+});
+
+clearLegacyButton.addEventListener('click', () => {
+  if (!window.confirm('이 브라우저에 이전 버전이 저장한 출생 정보와 인물 프로필을 지울까요?')) return;
+  if (clearLegacyProfiles()) {
+    clearLegacyButton.hidden = true;
+    profileStatus.textContent = '이전에 저장한 정보를 지웠습니다.';
+    profileSelect.focus();
+  } else {
+    profileStatus.textContent = '이전에 저장한 정보를 모두 지우지 못했습니다. 다시 시도해 주세요.';
+  }
 });
 
 form.addEventListener('submit', (event) => {
@@ -396,20 +389,16 @@ form.addEventListener('submit', (event) => {
     const nextChart = calculateProfile(birth);
     if (isOtherPerson) {
       const id = addingProfile ? newProfileId() : activeProfileId;
-      const stored = storeProfile(id, { name, birth });
-      profiles.set(id, { name, birth, stored: stored || Boolean(profiles.get(id)?.stored) });
+      profiles.set(id, { name, birth });
       activeProfileId = id;
       addingProfile = false;
       profileName.value = name;
-      profileStatus.textContent = stored ? '이 브라우저에 프로필을 저장했습니다.' : '저장할 수 없어 변경 사항이 현재 탭에서만 유지됩니다.';
-      renderProfileControls();
     } else {
       ownProfile = birth;
       ownProfileIsExample = false;
-      const stored = storeProfile(self, { birth });
-      profileStatus.textContent = stored ? '내 출생 정보를 이 브라우저에 저장했습니다.' : '내 출생 정보는 현재 탭에서만 유지됩니다.';
-      renderProfileControls();
     }
+    renderProfileControls();
+    profileStatus.textContent = '';
     chart = nextChart;
     errorLine.hidden = true;
     render();
@@ -431,13 +420,12 @@ $('#next-day').addEventListener('click', () => { selectedDate = shiftDate(select
 $('#go-today').addEventListener('click', () => { selectedDate = today; renderDaily(); });
 
 $('#download-reminders').addEventListener('click', () => {
-  const name = profiles.get(activeProfileId)?.name;
-  const options = name ? { profileId: activeProfileId, name } : {};
-  const file = new Blob([fortuneCalendar(chart, options)], { type: 'text/calendar;charset=utf-8' });
+  const profileId = activeProfileId === self ? undefined : activeProfileId;
+  const file = new Blob([fortuneCalendar(chart, { profileId })], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(file);
   const download = document.createElement('a');
   download.href = url;
-  download.download = name ? `sajuon-daily-${activeProfileId.slice(0, 8)}.ics` : 'sajuon-daily.ics';
+  download.download = profileId ? `sajuon-daily-${profileId.slice(0, 8)}.ics` : 'sajuon-daily.ics';
   download.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
@@ -483,14 +471,14 @@ function showScreen(event) {
 }
 window.addEventListener('hashchange', showScreen);
 
-const storedOwnProfile = loadOwnProfile() ?? localProfile();
-ownProfile = storedOwnProfile ?? demo;
-ownProfileIsExample = !storedOwnProfile;
 const refreshCompatibility = mountCompatibility(() => ({
   activeId: activeProfileId,
   profiles: new Map([[self, { name: ownProfileIsExample ? '예시 사주' : '내 사주', birth: ownProfile }], ...profiles]),
 }));
 const screenRenderers = {
+  profiles() {
+    clearLegacyButton.hidden = !hasLegacyProfiles();
+  },
   daily: renderDaily,
   manse() {
     renderPillars();

@@ -34,9 +34,10 @@
               <select id="profile-select"></select>
               <button id="add-profile" class="quiet-button" type="button"><span data-icon="plus" aria-hidden="true"></span> 인물 추가</button>
             </div>
-            <p id="profile-status" class="section-note" role="status">추가한 인물은 이 브라우저에 저장됩니다.</p>
+            <p id="profile-privacy" class="section-note">출생 정보와 이름은 이 탭에서만 사용합니다. 새로고침하거나 닫으면 사라집니다.</p>
+            <p id="profile-status" class="section-note" role="status"></p>
           </div>
-          <form id="birth-form">
+          <form id="birth-form" autocomplete="off" aria-describedby="profile-privacy">
             <label id="profile-name-wrap" class="profile-name" hidden>이름 또는 별명
               <input name="profileName" type="text" maxlength="30" autocomplete="off" disabled>
             </label>
@@ -77,6 +78,7 @@
             <button id="delete-profile" class="quiet-button profile-action" type="button" hidden>프로필 삭제</button>
             <p class="form-error" role="alert" hidden></p>
           </form>
+          <button id="clear-legacy-profiles" class="quiet-button" type="button" hidden>이전 저장 정보 지우기</button>
         </section>
       </section>
 
