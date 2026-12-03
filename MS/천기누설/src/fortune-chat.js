@@ -48,11 +48,11 @@ export function answerFortuneQuestion(question, context, previous, today = today
       if (cycle) {
         const reading = readingForCycle(chart, cycle);
         const details = followUp ? reading.sections.map(([label, text]) => `\n${label} · ${text}`).join('') : '';
-        return `${asDate(date)} 기준 ${cycle.korean} 대운\n${cycle.start}부터 ${shiftDate(cycle.end, -1)}까지 이어지는 흐름이니라.\n\n${reading.direction}${details}`;
+        return `${asDate(date)}에 해당하는 10년 운세 · ${cycle.korean} 대운\n${cycle.start}부터 ${shiftDate(cycle.end, -1)}까지예요.\n\n${reading.direction}${details}`;
       }
       return date < chart.cycles[0].start
-        ? `첫 대운은 ${chart.cycles[0].start}에 시작하느니라. 전체 풀이를 보려거든 대운 메뉴를 열어라.`
-        : '그날은 계산된 10회 대운의 범위를 지났느니라. 앞선 구간의 풀이를 보려거든 대운 메뉴를 열어라.';
+        ? `첫 대운은 ${chart.cycles[0].start}에 시작해요. 대운 메뉴에서 시작 날짜와 그 뒤의 10년 운세를 보실 수 있어요.`
+        : '선택한 날짜는 표시된 열 번의 대운보다 뒤예요. 지난 기간의 풀이는 대운 메뉴에서 보실 수 있어요.';
     }
     if (key === 'annual') {
       const annual = annualFortune(chart.lunar, year);
@@ -63,7 +63,7 @@ export function answerFortuneQuestion(question, context, previous, today = today
       return [`${year}년 토정비결 · ${title}`, contextForVerse(annual.code, verse, month), ...explanation].filter(Boolean).join('\n\n');
     }
     if (key === 'calendar') {
-      return '운세 자세히 보기에서 ‘캘린더 받기’를 눌러 파일을 받은 뒤 쓰고 있는 캘린더에 가져오너라. 한국 시간 오전 9시에 운세가 들어가느니라.';
+      return '운세 자세히 보기에서 ‘캘린더 받기’를 눌러 주세요. 받은 파일을 사용 중인 캘린더에 추가하면 한국 시간 오전 9시에 운세를 볼 수 있어요.';
     }
     return `총운 · ${asDate(date)}\n${fortune.title}\n${fortune.summary}`;
   });
@@ -80,9 +80,9 @@ function modelContext({ chart, date, year }) {
   const reading = readingFor(chart);
   const categories = fortune.categories.map(({ label, description }) => `${label} · ${description}`).join('\n');
   return [
-    '당신은 천기누설 앱의 옥황상제입니다. 앱에서 확인된 자료를 바탕으로 짧고 따뜻하게 답하세요. 한국어로 “살펴보아라”, “그리 하는 것이 좋겠구나”, “~이니라” 같은 어미를 자연스럽게 쓰세요.',
-    '사주와 운세는 전통 해석에 따른 참고용입니다. 사건, 수익, 취업, 건강 결과를 단정하지 말고 실제 결정을 대신하지 마세요.',
-    '확인되지 않은 사주 계산, 조회일, 통계나 개인 정보를 지어내지 마세요. 자료가 부족하면 알려 주세요.',
+    '당신은 천기누설 앱에서 운세를 전하는 선녀입니다. 가까운 사람에게 이야기하듯 존댓말 “~해요”와 “~해 보세요”를 써서 따뜻하고 짧게 답하세요.',
+    '돈, 일, 사람 사이에서 실제로 해 볼 일을 일상적인 단어로 설명하세요. 사주 용어가 꼭 필요하면 쉬운 뜻을 함께 알려 주세요.',
+    '사주와 운세는 전통 해석에 따른 참고용입니다. 사건, 수익, 취업, 건강 결과를 단정하지 말고 실제 결정을 대신하지 마세요. 확인되지 않은 계산, 날짜, 개인 정보를 지어내지 마세요.',
     `조회일 ${date}, 토정비결 선택 연도 ${year}.`,
     `${fortune.title}. ${fortune.summary}`,
     fortune.basis,
@@ -142,7 +142,7 @@ export function mountFortuneChat(getContext) {
     input.value = '';
     status.textContent = '';
     log.replaceChildren();
-    addMessage('옥황상제', '무엇이 궁금하냐? 운세를 고르거나 묻고 싶은 일을 적어라.');
+    addMessage('선녀', '어서 오세요. 어떤 운세가 궁금하세요? 아래에서 골라도 좋고, 궁금한 일을 편하게 적어 주셔도 좋아요.');
     updateControls();
   }
 
@@ -217,9 +217,9 @@ export function mountFortuneChat(getContext) {
     input.value = '';
     const answer = answerFortuneQuestion(question, context, previous);
     if (answer) previous = answer;
-    const fallback = answer?.text ?? '총운, 재물운, 직업운, 이직운, 애정운, 대운과 토정비결 가운데 궁금한 것을 물어라. 자유롭게 묻고 싶거든 기기 AI를 켜거나 아래 ChatGPT를 열어라.';
+    const fallback = answer?.text ?? '오늘의 운세, 돈, 직장이나 이직, 연애, 대운과 토정비결을 함께 살펴볼 수 있어요. 다른 질문은 기기 AI를 켜거나 아래의 ChatGPT에서 물어볼 수 있어요.';
     if (!session) {
-      addMessage('옥황상제', fallback);
+      addMessage('선녀', fallback);
       return;
     }
     const controller = begin('기기 AI가 답변을 만드는 중…');
@@ -228,14 +228,14 @@ export function mountFortuneChat(getContext) {
       const result = await session.prompt(prompt, { signal: controller.signal });
       if (controller.signal.aborted) return;
       const text = typeof result === 'string' ? result.trim() : '';
-      addMessage('옥황상제', text || fallback);
+      addMessage('선녀', text || fallback);
       status.textContent = '';
     } catch {
       if (controller.signal.aborted) return;
       session.destroy();
       session = undefined;
       status.textContent = '기기 AI 응답을 받지 못해 운세 안내를 표시했습니다.';
-      addMessage('옥황상제', fallback);
+      addMessage('선녀', fallback);
     } finally {
       finish(controller);
     }

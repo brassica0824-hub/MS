@@ -85,7 +85,6 @@
       <section id="manse" data-screen aria-labelledby="manse-title" hidden>
         <div class="page-heading compatibility-entry">
           <div>
-            <p class="page-kicker">사주팔자와 오행</p>
             <h1 id="manse-title">만세력</h1>
           </div>
           <a class="quiet-button compatibility-link" href="#compatibility"><span data-icon="heart" aria-hidden="true"></span>궁합 보기</a>
@@ -93,7 +92,7 @@
         <section class="panel pillars-panel" aria-labelledby="pillars-title">
           <div class="section-head">
             <div class="section-title"><span class="section-icon" data-icon="layout-grid" aria-hidden="true"></span><h2 id="pillars-title">나의 사주팔자</h2></div>
-            <span class="outline-label">사주 원국</span>
+            <span class="outline-label">태어난 때 기준</span>
           </div>
           <p id="profile-line" class="section-subtitle" aria-live="polite"></p>
           <div id="pillar-grid" class="pillar-grid"></div>
@@ -103,7 +102,7 @@
         <section class="panel elements-panel" aria-labelledby="elements-title">
           <div class="section-head">
             <div class="section-title"><span class="section-icon" data-icon="chart-no-axes-column" aria-hidden="true"></span><h2 id="elements-title">오행 분포</h2></div>
-            <span class="muted micro">겉글자 8개 기준</span>
+            <span class="muted micro">사주의 여덟 글자 기준</span>
           </div>
           <div id="element-grid" class="element-grid"></div>
         </section>
@@ -173,19 +172,20 @@
       <section id="daewoon" data-screen aria-labelledby="daewoon-title" hidden>
         <div class="page-heading">
           <h1 id="daewoon-title">전체 대운</h1>
-          <p class="section-subtitle">10년씩 이어지는 대운이니라. 기간을 누르면 그때의 흐름을 풀어 주마.</p>
+          <p class="section-subtitle">대운은 삶을 10년씩 나눠 보는 운세예요. 궁금한 기간을 눌러 보세요.</p>
         </div>
         <div id="current-luck"></div>
         <section class="panel feature-panel" aria-labelledby="luck-list-title">
           <div class="section-head">
-            <div class="section-title"><span class="section-icon" data-icon="route" aria-hidden="true"></span><h2 id="luck-list-title">10년 대운 일람</h2></div>
+            <div class="section-title"><span class="section-icon" data-icon="route" aria-hidden="true"></span><h2 id="luck-list-title">10년씩 보는 대운</h2></div>
             <span id="luck-direction" class="outline-label"></span>
           </div>
           <p id="luck-description" class="section-subtitle"></p>
           <div id="luck-content" class="reading-list"></div>
           <details class="source-note">
             <summary>대운 계산 기준</summary>
-            <p>절입까지의 시간을 3일당 1년으로 환산합니다. 시작 나이는 반올림한 값이며, 기간은 환산 시작일부터 다음 대운 전날까지 양력으로 표시합니다. 풀이는 일간과 대운의 천간·지지에 드러난 오행 관계를 바탕으로 합니다.</p>
+            <p>태어난 시각과 절기가 바뀌는 시각 사이의 시간을 계산해요. 그 차이에서 3일을 1년으로 바꿔 첫 대운이 시작되는 때를 구해요.</p>
+            <p>나이는 반올림한 값으로 보여 드려요. 날짜는 양력이며, 각 기간은 다음 대운이 시작되기 하루 전까지예요. 순행은 두 글자의 순서대로, 역행은 거꾸로 대운을 구한다는 뜻이에요.</p>
           </details>
         </section>
       </section>
@@ -200,8 +200,8 @@
     </main>
 
     <footer class="site-footer shell">
-      <p>전통 해석에 따른 참고용 운세입니다.</p>
-      <p id="chart-basis-note">한국 표준시 · 입춘 및 절입 · 자정 일진 변경 · 출생지 태양시 보정 미적용</p>
+      <p>전통 풀이를 바탕으로 만든 운세예요. 가볍게 참고해 주세요.</p>
+      <p id="chart-basis-note">입력한 한국 시간을 그대로 써요. 해와 달은 입춘과 절기가 시작되는 시각으로 나누고, 날짜는 밤 12시에 바뀌어요.</p>
     </footer>
     <nav class="app-nav" aria-label="주 메뉴">
       <a href="#daily" class="active" aria-current="page"><span data-icon="sun" aria-hidden="true"></span>운세</a>
@@ -213,7 +213,7 @@
     <dialog id="fortune-chat" aria-labelledby="chat-title">
       <header class="chat-header">
         <div>
-          <h2 id="chat-title">옥황상제의 운세 상담</h2>
+          <h2 id="chat-title">선녀들의 운세 상담</h2>
           <p id="chat-context"></p>
         </div>
         <button id="close-fortune-chat" class="icon-button" type="button" aria-label="상담 닫기" autofocus><span data-icon="x" aria-hidden="true"></span></button>
@@ -232,7 +232,7 @@
       </div>
       <form class="chat-form">
         <label class="visually-hidden" for="chat-question">질문</label>
-        <input id="chat-question" name="question" type="text" maxlength="400" enterkeyhint="send" autocomplete="off" placeholder="궁금한 내용을 입력하세요">
+        <input id="chat-question" name="question" type="text" maxlength="400" enterkeyhint="send" autocomplete="off" placeholder="궁금한 것을 적어 주세요">
         <button class="primary-button" type="submit">보내기</button>
       </form>
       <p id="chat-status" class="chat-status" role="status"></p>

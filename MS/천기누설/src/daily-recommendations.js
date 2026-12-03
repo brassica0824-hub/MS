@@ -3,15 +3,15 @@ import { dailyFortune, ELEMENTS, ELEMENT_INFO, parseDate, shiftDate } from './ca
 const applicationGuides = {
   submit: {
     title: '제출하기 좋은 날',
-    description: '가다듬어 둔 경험과 성과를 내보일 만하구나. 지원 요건과 첨부 파일을 살핀 뒤 이력서를 보내어라.',
+    description: '준비한 이력서가 있다면 오늘 보내 봐도 좋아요. 지원할 수 있는 조건인지, 요청한 파일이 모두 붙어 있는지만 한 번 더 확인해 주세요.',
   },
   review: {
     title: '제출 조건을 점검할 날',
-    description: '공고의 마감과 자격, 첨부 양식을 먼저 살펴라. 마감이 가까운 공고는 정해진 때에 맞춰 보내어라.',
+    description: '마감일과 지원 자격, 함께 보내야 할 파일부터 확인해 보세요. 마감이 가까우면 추천 날짜를 기다리지 말고 정해진 시간 안에 보내 주세요.',
   },
   prepare: {
     title: '지원서를 다듬기 좋은 날',
-    description: '공고 하나를 골라 그곳이 바라는 재주와 최근 네가 해낸 일을 이어 보아라. 마감이 가까우면 정해진 때에 맞춰 보내어라.',
+    description: '관심 있는 공고 하나를 골라 보세요. 그곳에서 찾는 기술과 내가 최근에 해낸 일을 연결해서 한 줄만 더 써 봐요. 다듬을 시간이 부족하면 마감일을 먼저 챙겨 주세요.',
   },
 };
 
@@ -32,19 +32,19 @@ function applicationLevel({ relations }) {
 function meetingGuide({ relations }) {
   if (relations.stem === '식상' || relations.branch === '비겁') {
     return {
-      title: '새 인연에 열린 날',
-      description: '취미 모임이나 지인과의 약속에서 가볍게 인사를 건네어라. 함께 즐기는 것을 하나 찾으면 말문을 열기 좋겠구나.',
+      title: '새 모임에서 먼저 인사해 보기 좋은 날',
+      description: '취미 모임이나 친구와의 약속에서 가볍게 인사해 보세요. 둘 다 좋아하는 음식이나 취미를 찾으면 대화가 한결 쉬워요.',
     };
   }
   if (relations.stem === '재성' || relations.stem === '관성') {
     return {
-      title: '만남의 기회를 만들어 볼 날',
-      description: '소개 자리나 함께 즐길 모임을 하나 골라 보아라. 낯선 인연과는 대화가 편안한지 살피며 걸음을 맞추어라.',
+      title: '소개나 관심 있는 모임을 찾아보기 좋은 날',
+      description: '소개를 부탁하거나 관심 있는 모임 하나를 골라 봐도 좋아요. 처음 만난 사람과는 둘 다 편하게 얘기할 수 있는지부터 살펴봐요.',
     };
   }
   return {
     title: '가벼운 대화부터 시작할 날',
-    description: '편히 말할 수 있는 이에게 안부를 건네어라. 새로운 인연을 재촉하기보다 이야기 나누기 좋은 자리를 살펴라.',
+    description: '편하게 이야기할 수 있는 사람에게 안부를 건네 보세요. 새 사람과도 좋은 대화 한 번이면 충분해요.',
   };
 }
 
@@ -68,7 +68,7 @@ export function dailyRecommendations(chart, fortune, lastDate) {
     application: { ...applicationGuides[applicationLevel(fortune)], dates },
     food: {
       title: dishes[index % dishes.length],
-      description: `사주 겉글자에서 적게 보이는 ${element}(${ELEMENT_INFO[element].hanja})의 빛깔은 ${color}이니라. 그 빛깔을 담은 한 끼를 골라 보았느니라.`,
+      description: `사주의 여덟 글자에서 적게 나오는 ${element}(${ELEMENT_INFO[element].hanja})은 전통에서 ${color}에 빗대요. 그 색이 들어간 재료로 한 끼를 골라 봤어요.`,
     },
     meeting: meetingGuide(fortune),
   };

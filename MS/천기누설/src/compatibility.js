@@ -13,7 +13,7 @@ function compareStems(first, second) {
   if (gap === 0) {
     return {
       label: '같은 오행', direction: `두 사람 모두 ${first.stem}`, combination,
-      strength: '두 사람의 일간 오행이 같으니 힘을 쓰는 방식이 닮았는지 살펴보아라. 함께할 때 편안한 속도와 말투부터 찾아보는 것이 좋겠구나.',
+      strength: '태어난 날의 앞글자에 해당하는 오행이 두 사람 모두 같아요. 일을 시작하는 속도나 대화하는 방식이 닮았다고 느낀 적이 있는지 이야기해 보세요.',
     };
   }
 
@@ -22,13 +22,13 @@ function compareStems(first, second) {
   if (isSupporting) {
     return {
       label: '상생', direction: `${from} → ${to}`, combination,
-      strength: `${from}의 기운이 ${to}를 돕는 흐름으로 읽느니라. 함께할 때 서로 어떤 몫을 맡는지 살피고 고마웠던 일을 말하여라.`,
+      strength: `전통에서는 ‘${from}’ 쪽이 ‘${to}’ 쪽에 도움을 주기 쉬운 관계로 봐요. 서로 잘하는 일을 나눠 맡아 보고, 고마웠던 일 하나를 전해 봐도 좋아요.`,
     };
   }
 
   return {
     label: '상극', direction: `${from} → ${to}`, combination,
-    strength: `${from}이 ${to}를 조절하는 흐름으로 읽느니라. 기준이 엇갈리거든 서로 놓친 대목을 채워 줄 수 있을지 살펴라.`,
+    strength: `전통에서는 ‘${from}’ 쪽이 ‘${to}’ 쪽의 속도나 방향을 바꾸는 관계로 봐요. 의견이 다를 때는 각자 어떤 점이 걱정되는지부터 들어 보세요. 한 사람이 놓친 일을 다른 사람이 챙길 수도 있어요.`,
   };
 }
 
@@ -37,24 +37,24 @@ function compareBranches(first, second) {
   if (findPair(branchUnions, first.names[1], second.names[1])) {
     return {
       label: '육합', branches,
-      adjustment: '일지 육합은 서로에게 익숙함을 느끼기 쉬운 조합으로 보느니라. 편안한 사이라도 홀로 쉴 때와 함께할 때는 말로 맞추어라.',
+      adjustment: '육합은 함께 지낼 때 서로에게 친숙함을 느끼기 쉬운 조합이에요. 편한 사이에서도 혼자 쉬고 싶은 시간과 함께할 시간을 물어보면 좋아요.',
     };
   }
   if (findPair(branchClashes, first.names[1], second.names[1])) {
     return {
       label: '육충', branches,
-      adjustment: '일지 육충은 두 사람이 달라진 일상에 어떻게 반응하는지 살피는 단서로구나. 약속이 바뀌거나 뜻이 갈릴 때 어찌 알릴지 미리 정하여라.',
+      adjustment: '육충은 두 사람이 갑작스러운 변화에 다르게 반응할 수 있다고 보는 조합이에요. 약속이 바뀌면 언제 어떻게 알릴지 미리 얘기해 두면 편해요.',
     };
   }
   if (first.names[1] === second.names[1]) {
     return {
       label: '같은 일지', branches,
-      adjustment: '일지가 같으니 생활 속도가 닮았다고 느낄 수 있느니라. 쉬는 시간과 연락 횟수는 서로 바라는 바를 따로 물어라.',
+      adjustment: '태어난 날의 뒷글자가 같아요. 생활 습관이 비슷하다고 느낄 수 있어요. 쉬는 시간이나 연락 횟수는 각자 어느 정도가 편한지 물어봐요.',
     };
   }
   return {
     label: '서로 다른 일지', branches,
-    adjustment: '각자가 편안히 여기는 일상을 살펴보아라. 연락과 약속, 혼자 쉬는 때 가운데 하나를 골라 뜻을 나누어라.',
+    adjustment: '연락은 얼마나 자주 하고 싶은지, 혼자 쉴 시간은 얼마나 필요한지 서로 물어보세요. 편하게 얘기할 수 있는 주제 하나면 충분해요.',
   };
 }
 
@@ -84,8 +84,8 @@ export function mountCompatibility(getProfiles) {
     const same = firstSelect.value === secondSelect.value;
     result.hidden = !first || !second || same;
     if (result.hidden) {
-      status.textContent = profiles.size < 2 ? '궁합을 보려면 인물을 한 명 더 추가하세요.'
-        : same ? '서로 다른 두 인물을 선택하세요.' : '비교할 두 인물을 선택하세요.';
+      status.textContent = profiles.size < 2 ? '궁합을 보려면 인물 관리에서 한 명 더 추가해 주세요.'
+        : same ? '서로 다른 두 사람을 골라 주세요.' : '비교할 사람 두 명을 골라 주세요.';
       return;
     }
 
@@ -96,8 +96,8 @@ export function mountCompatibility(getProfiles) {
     const greatestGap = Math.max(...elements.map(({ first, second }) => Math.abs(first - second)));
     const differing = elements.filter(({ first, second }) => Math.abs(first - second) === greatestGap);
     const elementReading = greatestGap
-      ? `겉글자에서 비중 차이가 가장 큰 오행은 ${differing.map(({ element, first, second }) => `${element}(${first}개와 ${second}개)`).join(', ')}으로구나. ${differing.map(({ element }) => ELEMENT_INFO[element].theme).join(', ')}을 예로 들어 각자가 일할 때나 쉴 때 중요하게 보는 점을 물어 보아라.`
-      : '겉글자에서 센 오행의 개수가 같구나. 같은 오행이라도 자리와 글자의 조합에 따라 풀이가 달라지니, 실제 생활에서 어떤 점을 비슷하게 느끼는지 말해 보아라.';
+      ? `오행 중 개수 차이가 가장 큰 항목은 ${differing.map(({ element, first, second }) => `${element} (${first}개와 ${second}개)`).join(', ')} 항목이에요. ‘${differing.map(({ element }) => ELEMENT_INFO[element].theme).join('’, ‘')}’에서 두 사람이 어떤 점을 중요하게 생각하는지 물어보세요.`
+      : '사주에 나온 오행의 개수가 두 사람 모두 같아요. 같은 오행도 어느 자리에 있는지에 따라 풀이가 달라져요. 실제로 생활하면서 닮았다고 느낀 점을 얘기해 보세요.';
     const person = ({ dayPillar }, side) => `
       <div class="compatibility-person compatibility-${side}">
         <span class="compatibility-name"></span>
@@ -116,11 +116,11 @@ export function mountCompatibility(getProfiles) {
       </div>`).join('');
     result.innerHTML = `
       <section class="panel feature-panel" aria-labelledby="compatibility-relations-title">
-        <h2 id="compatibility-relations-title">일주로 보는 궁합</h2>
+        <h2 id="compatibility-relations-title">태어난 날로 보는 궁합</h2>
         <div class="compatibility-pair">${person(firstChart, 'first')}${person(secondChart, 'second')}</div>
         <dl class="compatibility-relations">
-          <div><dt>일간 관계</dt><dd><strong>${stem.label}</strong> · ${stem.direction}${stem.combination ? ` · 천간합 ${stem.combination}` : ''}</dd></div>
-          <div><dt>일지 관계</dt><dd><strong>${branch.label}</strong> · ${branch.branches}</dd></div>
+          <div><dt>태어난 날의 앞글자</dt><dd><strong>${stem.label}</strong> · ${stem.direction}${stem.combination ? ` · 천간합 ${stem.combination}` : ''}</dd></div>
+          <div><dt>태어난 날의 뒷글자</dt><dd><strong>${branch.label}</strong> · ${branch.branches}</dd></div>
         </dl>
         <div class="compatibility-notes">
           <article><h3>잘 맞는 점</h3><p>${stem.strength}</p></article>
@@ -130,7 +130,7 @@ export function mountCompatibility(getProfiles) {
       <section class="panel feature-panel" aria-labelledby="compatibility-elements-title">
         <div class="section-head">
           <h2 id="compatibility-elements-title">오행 분포 비교</h2>
-          <span class="muted micro">겉글자 8개 기준</span>
+          <span class="muted micro">사주의 여덟 글자 기준</span>
         </div>
         <div class="compatibility-element-row compatibility-legend">
           <span></span>
@@ -141,7 +141,7 @@ export function mountCompatibility(getProfiles) {
         <details class="source-note">
           <summary>오행 차이 풀이 보기</summary>
           <p>${elementReading}</p>
-          <p>앞 숫자는 첫 번째 인물, 뒤 숫자는 두 번째 인물 기준이니라. 다음에 의논할 일이 생기거든 각자가 꼭 지키고 싶은 조건 하나씩을 말하고, 둘 다 해 볼 수 있는 작은 약속을 정하여라.</p>
+          <p>앞 숫자는 첫 번째 사람, 뒤 숫자는 두 번째 사람의 오행 개수예요. 함께 결정할 일이 생기면 각자 중요하게 생각하는 점부터 하나씩 말해 보세요.</p>
         </details>
       </section>`;
     for (const element of result.querySelectorAll('.compatibility-first .compatibility-name, .compatibility-legend .compatibility-first')) {

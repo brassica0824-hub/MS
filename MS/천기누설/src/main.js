@@ -168,14 +168,14 @@ function renderReading() {
     <details name="natal-reading" class="reading-disclosure">
       <summary>
         <span class="disclosure-title"><strong>${label}</strong></span>
-        <span class="disclosure-subtitle">${basis}</span>
+        <span class="disclosure-subtitle">${title}</span>
         <span class="disclosure-arrow" aria-hidden="true">${nextIcon}</span>
       </summary>
       <div class="disclosure-body">
-        <h3>${title}</h3>
         <p>${purpose}</p>
         <p>${context}</p>
-        <dl class="reading-points"><div><dt>살필 점</dt><dd>${caution}</dd></div></dl>
+        <dl class="reading-points"><div><dt>조심할 점</dt><dd>${caution}</dd></div></dl>
+        <p class="reading-basis">${basis}</p>
       </div>
     </details>`).join('');
   $('#reading-content').innerHTML = `
@@ -186,21 +186,22 @@ function renderReading() {
         <p>${reading.description}</p>
       </article>
       <div class="reading-notes">
-        <article><h3>오행 구성</h3><p>${reading.balance}</p></article>
-        <article><h3>일과 사회적 역할</h3><p>${reading.work}</p></article>
+        <article><h3>사주에서 많이 보이는 오행</h3><p>${reading.balance}</p></article>
+        <article><h3>태어난 달로 보는 일하는 방식</h3><p>${reading.work}</p></article>
       </div>
     </div>
     <div class="reading-list">${topics}</div>
     <details class="source-note">
-      <summary>원국 풀이 기준</summary>
-      <p>오행 분포는 사주에 보이는 천간·지지 여덟 글자만 센 값입니다. 본기는 지지 안에서 중심이 되는 천간을 뜻합니다. 월령과 다른 지장간, 오행의 강약은 별도로 살피는 해석 기준입니다.</p>
+      <summary>사주 글자를 읽는 법</summary>
+      <p>태어난 해, 달, 날, 시간에는 각각 두 글자가 붙어요. 앞글자를 ‘천간’, 뒷글자를 ‘지지’라고 불러요. 오행 표는 이 여덟 글자에 목·화·토·금·수가 몇 번 나오는지 셌어요.</p>
+      <p>뒷글자 안에도 다른 글자가 있다고 봐요. 그중 중심이 되는 글자가 ‘본기’예요. 계절이나 글자의 위치에 따라 풀이가 달라질 수 있어요.</p>
     </details>`;
 }
 
 function renderLuck() {
   const { luck, cycles } = chart;
   $('#luck-direction').textContent = luck.forward ? '순행' : '역행';
-  $('#luck-description').textContent = `대운수 ${luck.startAge} · 출생 ${luck.startYears}년 ${luck.startMonths}개월 ${luck.startDays}일 후 시작`;
+  $('#luck-description').textContent = `첫 대운은 태어난 뒤 ${luck.startYears}년 ${luck.startMonths}개월 ${luck.startDays}일이 지나 시작해요.`;
   const active = cycles.find((cycle) => cycle.start <= today && today < cycle.end);
   if (active) {
     const reading = readingForCycle(chart, active);
@@ -213,7 +214,7 @@ function renderLuck() {
         <p class="section-subtitle">현재 구간 ${active.start} ~ ${shiftDate(active.end, -1)}${next ? ` · 다음 대운 ${next.korean} (${next.start} 시작)` : ''}</p>
       </section>`;
   } else {
-    const status = today < cycles[0].start ? `첫 대운이 ${cycles[0].start}에 시작하느니라.` : '지금은 아래에 계산한 10회 대운의 범위를 지났느니라.';
+    const status = today < cycles[0].start ? `첫 대운은 ${cycles[0].start}에 시작해요.` : '오늘 날짜는 아래에 표시한 열 번의 대운보다 뒤예요. 지난 기간의 풀이는 목록에서 볼 수 있어요.';
     $('#current-luck').innerHTML = `<p class="panel reading-status">${status}</p>`;
   }
   $('#luck-content').innerHTML = cycles.map((cycle) => {
@@ -269,18 +270,18 @@ function renderDaily() {
       </summary>
       <div class="disclosure-body">
         <p>${description}</p>
-        <p class="reading-basis">${basis}</p>
         <dl class="reading-points">
-          <div><dt>흐름</dt><dd>${context}</dd></div>
+          <div><dt>살펴보면 좋은 일</dt><dd>${context}</dd></div>
           <div><dt>조심할 점</dt><dd>${caution}</dd></div>
-          <div><dt>해 볼 일</dt><dd>${action}</dd></div>
+          <div><dt>지금 해 볼 일</dt><dd>${action}</dd></div>
         </dl>
+        <p class="reading-basis">${basis}</p>
       </div>
     </details>`).join('');
   const guideRows = [
     { label: '이력서 제출', icon: applicationIcon, ...application, className: 'recommendation-application' },
-    { label: '오행 음식', icon: foodIcon, ...food, className: 'recommendation-food' },
-    { label: '연인 만남', icon: heartIcon, ...meeting, className: 'recommendation-meeting' },
+    { label: '음식 추천', icon: foodIcon, ...food, className: 'recommendation-food' },
+    { label: '새 사람 만나기', icon: heartIcon, ...meeting, className: 'recommendation-meeting' },
   ].map(({ label, icon, title, description, className, dates: recommended }) => `
     <details name="daily-guide" class="reading-disclosure ${className}">
       <summary>
@@ -290,7 +291,7 @@ function renderDaily() {
       </summary>
       <div class="disclosure-body">
         <p>${description}</p>
-        ${recommended && dates ? `<p class="reading-basis">조회일 포함 2주 내 추천일</p><ul class="recommendation-dates">${dates}</ul>` : ''}
+        ${recommended && dates ? `<p class="reading-basis">선택한 날짜부터 2주 안에 보내 보기 좋은 날</p><ul class="recommendation-dates">${dates}</ul>` : ''}
       </div>
     </details>`).join('');
   $('#daily-content').innerHTML = `
@@ -301,8 +302,8 @@ function renderDaily() {
       </div>
       <p>${fortune.summary}</p>
       <details class="source-note">
-        <summary>일진을 읽는 법</summary>
-        <p>${fortune.basis} 본기는 지지 안에서 중심이 되는 천간이니라. 분야별 풀이의 ‘일진’ 표시는 그 분야를 읽는 데 참조한 글자이니라.</p>
+        <summary>이 날짜의 운세를 어떻게 봤나요?</summary>
+        <p>${fortune.basis} 전통 사주에서는 이런 관계에 붙인 열 가지 이름을 ‘십신’이라고 불러요.</p>
       </details>
     </article>
     <section class="panel feature-panel" aria-labelledby="daily-topics-title">
@@ -310,7 +311,7 @@ function renderDaily() {
       <div class="reading-list daily-topics">${categoryRows}</div>
     </section>
     <section class="panel feature-panel" aria-labelledby="daily-recommendations-title">
-      <div class="section-title"><h2 id="daily-recommendations-title">${selectedDate === today ? '오늘의 추천' : '조회일 추천'}</h2></div>
+      <div class="section-title"><h2 id="daily-recommendations-title">${selectedDate === today ? '오늘의 추천' : '이 날짜의 추천'}</h2></div>
       <div class="reading-list daily-topics">${guideRows}</div>
     </section>`;
 }
@@ -340,13 +341,13 @@ function renderAnnual() {
         <div class="disclosure-body">
           ${monthContext ? `<p>${monthContext}</p>` : ''}
           ${verseAdvice(topics)}
-          <figure class="verse-quote"><figcaption>전통 풀이</figcaption><blockquote>${line}</blockquote></figure>
+          <figure class="verse-quote"><figcaption>옛 토정비결 글</figcaption><blockquote>${line}</blockquote></figure>
         </div>
       </details>`;
   }).join('');
   const notes = [
-    chart.lunar.isLeapMonth && '윤달 생월은 평달로 계산했습니다.',
-    fortune.chart.dayClamped && '조회 연도의 음력 생월이 29일이라 말일을 적용했습니다.',
+    chart.lunar.isLeapMonth && '윤달에 태어난 경우에는 같은 이름의 일반 달을 써요.',
+    fortune.chart.dayClamped && '선택한 해에는 생일이 있는 음력 달이 29일까지여서 그달의 마지막 날을 썼어요.',
   ].filter(Boolean).join(' ');
   $('#annual-content').innerHTML = `
     <section class="panel reading-overview" aria-labelledby="year-overview-title">
@@ -359,17 +360,17 @@ function renderAnnual() {
         <summary>총운 자세히 보기</summary>
         ${yearContext ? `<p>${yearContext}</p>` : ''}
         ${verseAdvice(themes)}
-        <figure class="verse-quote"><figcaption>전통 풀이</figcaption><blockquote>${fortune.chongun}</blockquote></figure>
+        <figure class="verse-quote"><figcaption>옛 토정비결 글</figcaption><blockquote>${fortune.chongun}</blockquote></figure>
       </details>
     </section>
     <section class="panel feature-panel" aria-labelledby="month-readings-title">
       <div class="section-title"><span class="section-icon" aria-hidden="true">${calendarIcon}</span><h2 id="month-readings-title">음력 월별 풀이</h2></div>
-      <p class="section-subtitle">궁금한 달을 눌러라. 그달에 살필 일과 전통 풀이를 보여 주마.</p>
+      <p class="section-subtitle">궁금한 달을 눌러 보세요. 옛 글의 뜻과 해 볼 일을 함께 볼 수 있어요.</p>
       <div class="reading-list month-grid">${monthLines}</div>
       <details class="source-note">
         <summary>토정비결 계산 기준과 출처</summary>
-        <p>음력 출생일과 조회 연도의 전통 144괘 계산을 따릅니다. 작괘에 쓴 세는 나이는 ${fortune.chart.koreanAge}세이며, 괘의 상·중·하는 ${fortune.sang}·${fortune.jung}·${fortune.ha}입니다.</p>
-        <p>월별 목록의 양력 시작일은 각 평달의 음력 초하루입니다. 옥황상제 풀이는 전통 문구를 일상에 비추어 읽은 것입니다.</p>
+        <p>음력으로 태어난 날과 보고 싶은 해를 기준으로 144가지 글 중 맞는 것을 찾아요. 태어난 해를 한 살로 세면 ${fortune.chart.koreanAge}세이고, 글을 찾는 데 쓴 숫자 세 개는 ${fortune.sang}·${fortune.jung}·${fortune.ha}예요.</p>
+        <p>월별 목록의 양력 시작일은 일반 음력 달의 첫날이에요. 선녀들의 풀이는 옛 글을 일상에 맞춰 쉽게 풀어 쓴 내용이에요.</p>
         ${notes ? `<p>${notes}</p>` : ''}
         <p>전통 문구 출처 <a href="https://github.com/molpass/mcp-tojeong" target="_blank" rel="noreferrer">mcp-tojeong 144괘 한글판</a></p>
       </details>

@@ -122,6 +122,6 @@ test('daily recommendations follow the selected day, profile, and supported date
   assert.match(otherProfile.food.description, /수\(水\)/);
   assert.notEqual(guides.food.title, next.food.title);
   const later = dailyRecommendations(first, dailyFortune(first, '2026-12-06'), '2026-12-19');
-  assert.equal(guides.meeting.title, '만남의 기회를 만들어 볼 날');
-  assert.equal(later.meeting.title, '새 인연에 열린 날');
+  assert.equal(guides.meeting.title, '소개나 관심 있는 모임을 찾아보기 좋은 날');
+  assert.equal(later.meeting.title, '새 모임에서 먼저 인사해 보기 좋은 날');
 });
