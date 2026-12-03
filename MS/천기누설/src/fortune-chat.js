@@ -1,15 +1,15 @@
 import {
   annualFortune, dailyFortune, koreanDate, parseDate, readingFor, shiftDate, todayInSeoul,
 } from './calendar.js';
-import { readingForCycle, themesForVerse } from './fortune-readings.js';
+import { contextForVerse, readingForCycle, readingsForDay, themesForVerse } from './fortune-readings.js';
 
 const topics = [
-  ['job-change', /이직|전직|퇴사|이력서|채용|면접/, '가고 싶은 곳의 조건을 적고, 꼭 확인할 질문 하나를 남겨라.'],
-  ['wealth', /재물|금전|돈|수입|지출|재테크|투자/, '나갈 돈 하나를 골라 액수와 결제일을 함께 적어라.'],
-  ['work', /직업|직장|일운|업무|학업|커리어/, '맡은 일 가운데 무엇을 먼저 끝낼지, 어디까지 해야 끝인지 적어라.'],
-  ['love', /애정|연애|사랑|썸|짝사랑|부부/, '전하고 싶은 마음이 있거든 그 마음이 든 때를 함께 말하여라.'],
-  ['relationships', /대인|인간관계|친구|동료|인연|관계/, '한 사람을 떠올리고, 먼저 듣고 싶은 이야기를 질문으로 만들어라.'],
-  ['wellness', /건강|생활|휴식|수면|피곤/, '일정에서 잠깐 쉬거나 몸을 움직일 때를 골라 두어라.'],
+  ['job-change', /이직|전직|퇴사|이력서|채용|면접/],
+  ['wealth', /재물|금전|돈|수입|지출|재테크|투자/],
+  ['work', /직업|직장|일운|업무|학업|커리어/],
+  ['love', /애정|연애|사랑|썸|짝사랑|부부/],
+  ['relationships', /대인|인간관계|친구|동료|인연|관계/],
+  ['wellness', /건강|생활|휴식|수면|피곤/],
   ['saju', /사주|만세력|오행|일간|일주/],
   ['luck', /대운|10년/],
   ['annual', /토정비결|올해|연간|월별/],
@@ -32,10 +32,12 @@ export function answerFortuneQuestion(question, context, previous, today = today
   if (!requestedTopics.length) return null;
 
   const fortune = dailyFortune(chart, date);
-  const replies = requestedTopics.map(([key, , practice]) => {
-    const category = fortune.categories.find((item) => item.key === key);
+  const dayReadings = readingsForDay(fortune);
+  const replies = requestedTopics.map(([key]) => {
+    const category = dayReadings.find((item) => item.key === key);
     if (category) {
-      return `${category.label} · ${asDate(date)}\n${category.description}${followUp ? `\n\n${practice}` : ''}`;
+      const details = followUp ? `\n\n${category.basis}\n${category.context}\n${category.caution}\n\n${category.action}` : '';
+      return `${category.label} · ${asDate(date)}\n${category.description}${details}`;
     }
     if (key === 'saju') {
       const reading = readingFor(chart);
@@ -58,10 +60,10 @@ export function answerFortuneQuestion(question, context, previous, today = today
       const verse = month ? annual.months[month] : annual.chongun;
       const title = month ? `음력 ${month}월` : `${annual.code}괘`;
       const explanation = themesForVerse(verse).map(({ label, meaning, advice }) => `${label}\n${meaning}\n${advice}`);
-      return [`${year}년 토정비결 · ${title}`, ...explanation].join('\n\n');
+      return [`${year}년 토정비결 · ${title}`, contextForVerse(annual.code, verse, month), ...explanation].filter(Boolean).join('\n\n');
     }
     if (key === 'calendar') {
-      return '운세 화면에서 ‘캘린더 받기’를 눌러 파일을 받은 뒤 쓰고 있는 캘린더에 가져오너라. 한국 시간 오전 9시에 운세가 들어가느니라.';
+      return '운세 자세히 보기에서 ‘캘린더 받기’를 눌러 파일을 받은 뒤 쓰고 있는 캘린더에 가져오너라. 한국 시간 오전 9시에 운세가 들어가느니라.';
     }
     return `총운 · ${asDate(date)}\n${fortune.title}\n${fortune.summary}`;
   });

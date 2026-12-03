@@ -34,7 +34,7 @@
               <select id="profile-select"></select>
               <button id="add-profile" class="quiet-button" type="button"><span data-icon="plus" aria-hidden="true"></span> 인물 추가</button>
             </div>
-            <p id="profile-privacy" class="section-note">출생 정보와 이름은 이 탭에서만 사용합니다. 새로고침하거나 닫으면 사라집니다.</p>
+            <p id="profile-privacy" class="section-note">내 사주 한 명은 이 브라우저에 저장됩니다. 추가한 인물은 새로고침하거나 탭을 닫으면 사라집니다.</p>
             <p id="profile-status" class="section-note" role="status"></p>
           </div>
           <form id="birth-form" autocomplete="off" aria-describedby="profile-privacy">
@@ -73,7 +73,7 @@
                 </div>
               </fieldset>
             </div>
-            <button class="primary-button" type="submit"><span data-icon="sparkles" aria-hidden="true"></span> <span id="profile-submit-label">내 만세력 보기</span> <span data-icon="arrow-right" aria-hidden="true"></span></button>
+            <button class="primary-button" type="submit"><span data-icon="sparkles" aria-hidden="true"></span> <span id="profile-submit-label">내 사주 저장 후 보기</span> <span data-icon="arrow-right" aria-hidden="true"></span></button>
             <button id="cancel-profile" class="quiet-button profile-action" type="button" hidden>추가 취소</button>
             <button id="delete-profile" class="quiet-button profile-action" type="button" hidden>프로필 삭제</button>
             <p class="form-error" role="alert" hidden></p>
@@ -135,10 +135,23 @@
       <section id="daily" data-screen aria-labelledby="daily-title">
         <div class="page-heading today-heading">
           <div>
-            <p id="daily-date-label" class="page-kicker"></p>
-            <h1 id="daily-title">일일 운세</h1>
+            <h1 id="daily-title">오늘의 운세</h1>
+            <time id="daily-date-label" class="section-subtitle"></time>
           </div>
           <a class="quiet-button compatibility-link" href="#compatibility"><span data-icon="heart" aria-hidden="true"></span>궁합 보기</a>
+        </div>
+        <article class="daily-summary" aria-labelledby="daily-summary-title">
+          <div id="daily-summary-content"></div>
+          <a href="#daily-detail" class="primary-button daily-detail-link">운세 자세히 보기<span data-icon="arrow-right" aria-hidden="true"></span></a>
+        </article>
+      </section>
+
+      <section id="daily-detail" data-screen aria-labelledby="daily-detail-title" hidden>
+        <div class="page-heading today-heading daily-detail-heading">
+          <div>
+            <a class="compatibility-back" href="#daily"><span data-icon="chevron-left" aria-hidden="true"></span>오늘의 운세</a>
+            <h1 id="daily-detail-title">일일 운세 상세</h1>
+          </div>
           <div class="date-controls">
             <button type="button" id="previous-day" class="icon-button" aria-label="이전 날짜"><span data-icon="chevron-left" aria-hidden="true"></span></button>
             <input type="date" id="fortune-date" aria-label="운세 날짜" min="1900-01-01" max="2099-12-31">
@@ -188,7 +201,7 @@
 
     <footer class="site-footer shell">
       <p>전통 해석에 따른 참고용 운세입니다.</p>
-      <p>한국 표준시 · 입춘 및 절입 · 자정 일진 변경 · 출생지 태양시 보정 미적용</p>
+      <p id="chart-basis-note">한국 표준시 · 입춘 및 절입 · 자정 일진 변경 · 출생지 태양시 보정 미적용</p>
     </footer>
     <nav class="app-nav" aria-label="주 메뉴">
       <a href="#daily" class="active" aria-current="page"><span data-icon="sun" aria-hidden="true"></span>운세</a>

@@ -1,4 +1,4 @@
-import { calculateFourPillars, solarToLunar, lunarToSolar } from 'manseryeok';
+import { calculateFourPillars, getBranchTenGod, getTenGod, solarToLunar, lunarToSolar } from 'manseryeok';
 import { resolveChart } from './vendor/ganji.js';
 import { makeGwae } from './vendor/calc.js';
 import verses from './vendor/tojeong_144.json' with { type: 'json' };
@@ -28,6 +28,7 @@ export const parseDate = (date) => {
 };
 export const pad = (value) => String(value).padStart(2, '0');
 export const koreanDate = ({ year, month, day }) => `${year}년 ${month}월 ${day}일`;
+export const lunarMonthStart = (year, month) => lunarToSolar(year, month, 1, false);
 
 export function shiftDate(date, days) {
   const { year, month, day } = parseDate(date);
@@ -89,6 +90,10 @@ export function calculateProfile(profile) {
       hanja: STEM_HANJA[STEMS.indexOf(heavenlyStem)] + BRANCH_HANJA[BRANCHES.indexOf(earthlyBranch)],
       stem: stemElement(heavenlyStem),
       branch: branchElements[BRANCHES.indexOf(earthlyBranch)],
+      tenGods: {
+        stem: getTenGod(result.day.heavenlyStem, heavenlyStem),
+        branch: getBranchTenGod(result.day.heavenlyStem, earthlyBranch),
+      },
       start: addCalendarTime(solar, luck.startYears + index * 10, luck.startMonths, luck.startDays),
       end: addCalendarTime(solar, luck.startYears + (index + 1) * 10, luck.startMonths, luck.startDays),
     };
@@ -205,13 +210,19 @@ export function dailyFortune(chart, date) {
   const branchRelation = elementRelation(chart.dayPillar.stem, daily.dayElement.branch);
   const stemTheme = THEMES[stemRelation];
   const branchTheme = THEMES[branchRelation];
+  const dayMaster = chart.dayPillar.names[0];
+  const tenGods = {
+    stem: getTenGod(dayMaster, daily.day.heavenlyStem),
+    branch: getBranchTenGod(dayMaster, daily.day.earthlyBranch),
+  };
   return {
     title: stemTheme.title,
     ganji: daily.dayString,
     hanja: daily.dayHanja,
     relations: { stem: stemRelation, branch: branchRelation },
+    tenGods,
     summary: stemTheme.overview,
-    basis: `네 일간 ${chart.dayPillar.names[0]}(${chart.dayPillar.hanja[0]})에 견주니, ${daily.dayString}일(${daily.dayHanja})의 천간은 ${stemRelation}, 지지는 ${branchRelation}으로 읽는구나.`,
+    basis: `네 일간 ${dayMaster}(${chart.dayPillar.hanja[0]})에 견주니, ${daily.dayString}일(${daily.dayHanja})의 천간은 ${tenGods.stem}, 지지의 본기는 ${tenGods.branch}이니라.`,
     categories: [
       { key: 'wealth', label: '재물운', description: branchTheme.wealth },
       { key: 'work', label: '직업운', description: stemTheme.work },

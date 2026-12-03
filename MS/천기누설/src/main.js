@@ -1,14 +1,14 @@
 import './style.css';
 import {
   ELEMENTS, ELEMENT_INFO, annualFortune, calculateProfile, dailyFortune,
-  koreanDate, pad, readingFor, shiftDate, todayInSeoul,
+  koreanDate, lunarMonthStart, pad, readingFor, shiftDate, todayInSeoul,
 } from './calendar.js';
 import { fortuneCalendar } from './reminders.js';
 import { mountFortuneChat } from './fortune-chat.js';
 import { mountCompatibility } from './compatibility.js';
 import { dailyRecommendations } from './daily-recommendations.js';
-import { readingForCycle, themesForVerse } from './fortune-readings.js';
-import { clearLegacyProfiles, hasLegacyProfiles, newProfileId } from './profiles.js';
+import { contextForVerse, natalTopics, readingForCycle, readingsForDay, themesForVerse } from './fortune-readings.js';
+import { clearLegacyProfiles, clearOwnProfile, hasLegacyProfiles, loadOwnProfile, newProfileId, saveOwnProfile } from './profiles.js';
 
 import calendarIcon from 'lucide-static/icons/calendar-days.svg?raw';
 import gridIcon from 'lucide-static/icons/layout-grid.svg?raw';
@@ -59,8 +59,8 @@ const clearLegacyButton = $('#clear-legacy-profiles');
 const profileName = fields.profileName;
 const profiles = new Map();
 const self = 'self';
-let ownProfile = { year: 1996, month: 5, day: 24, hour: 9, minute: 30, calendar: 'solar', gender: 'male' };
-let ownProfileIsExample = true;
+const exampleBirth = { year: 1996, month: 5, day: 24, hour: 9, minute: 30, calendar: 'solar', gender: 'male' };
+let ownProfile = loadOwnProfile() ?? exampleBirth;
 let activeProfileId = self;
 let addingProfile = false;
 let today = todayInSeoul();
@@ -85,7 +85,7 @@ function populateForm(profile) {
 }
 
 function renderProfileControls() {
-  const options = [new Option(ownProfileIsExample ? '예시 사주' : '내 사주', self)];
+  const options = [new Option('내 사주', self)];
   for (const [id, { name }] of profiles) {
     options.push(new Option(name, id));
   }
@@ -102,8 +102,10 @@ function renderProfileControls() {
   profileName.required = isOtherPerson;
   $('#add-profile').disabled = addingProfile;
   $('#cancel-profile').hidden = !addingProfile;
-  $('#delete-profile').hidden = addingProfile || activeProfileId === self;
-  $('#profile-submit-label').textContent = isOtherPerson ? '만세력 보기' : '내 만세력 보기';
+  const deleteButton = $('#delete-profile');
+  deleteButton.hidden = addingProfile || (!isOtherPerson && ownProfile === exampleBirth);
+  deleteButton.textContent = isOtherPerson ? '탭에서 인물 삭제' : '저장된 내 사주 지우기';
+  $('#profile-submit-label').textContent = isOtherPerson ? '만세력 보기' : '내 사주 저장 후 보기';
 }
 
 function activateProfile(id) {
@@ -111,7 +113,12 @@ function activateProfile(id) {
   activeProfileId = id;
   addingProfile = false;
   chart = calculateProfile(entry?.birth ?? ownProfile);
-  populateForm(chart.profile);
+  if (chart.profile === exampleBirth) {
+    form.reset();
+    $('#leap-wrap').hidden = true;
+  } else {
+    populateForm(chart.profile);
+  }
   profileName.value = entry?.name ?? '';
   errorLine.hidden = true;
   profileStatus.textContent = '';
@@ -124,7 +131,7 @@ const pillarLabels = { hour: ['시주', '時柱'], day: ['일주', '日柱'], mo
 function renderPillars() {
   const { profile, solar, lunar, pillars } = chart;
   const name = profiles.get(activeProfileId)?.name;
-  $('#pillars-title').textContent = name ? `${name}의 사주팔자` : ownProfileIsExample ? '예시 사주팔자' : '나의 사주팔자';
+  $('#pillars-title').textContent = name ? `${name}의 사주팔자` : ownProfile === exampleBirth ? '예시 사주팔자' : '나의 사주팔자';
   $('#profile-line').textContent = `양력 ${koreanDate(solar)} ${pad(profile.hour)}:${pad(profile.minute)} · ${profile.gender === 'male' ? '남성' : '여성'}`;
   $('#lunar-line').innerHTML = `<span aria-hidden="true">☾</span> 음력 ${lunar.year}년 ${lunar.isLeapMonth ? '윤' : ''}${lunar.month}월 ${lunar.day}일`;
   $('#pillar-grid').innerHTML = pillars.map((pillar) => {
@@ -157,6 +164,20 @@ function renderPillars() {
 function renderReading() {
   const reading = readingFor(chart);
   const day = chart.dayPillar;
+  const topics = natalTopics(chart).map(({ label, basis, purpose, title, context, caution }) => `
+    <details name="natal-reading" class="reading-disclosure">
+      <summary>
+        <span class="disclosure-title"><strong>${label}</strong></span>
+        <span class="disclosure-subtitle">${basis}</span>
+        <span class="disclosure-arrow" aria-hidden="true">${nextIcon}</span>
+      </summary>
+      <div class="disclosure-body">
+        <h3>${title}</h3>
+        <p>${purpose}</p>
+        <p>${context}</p>
+        <dl class="reading-points"><div><dt>살필 점</dt><dd>${caution}</dd></div></dl>
+      </div>
+    </details>`).join('');
   $('#reading-content').innerHTML = `
     <div class="reading-grid">
       <article class="reading-main">
@@ -168,7 +189,12 @@ function renderReading() {
         <article><h3>오행 구성</h3><p>${reading.balance}</p></article>
         <article><h3>일과 사회적 역할</h3><p>${reading.work}</p></article>
       </div>
-    </div>`;
+    </div>
+    <div class="reading-list">${topics}</div>
+    <details class="source-note">
+      <summary>원국 풀이 기준</summary>
+      <p>오행 분포는 사주에 보이는 천간·지지 여덟 글자만 센 값입니다. 본기는 지지 안에서 중심이 되는 천간을 뜻합니다. 월령과 다른 지장간, 오행의 강약은 별도로 살피는 해석 기준입니다.</p>
+    </details>`;
 }
 
 function renderLuck() {
@@ -178,11 +204,13 @@ function renderLuck() {
   const active = cycles.find((cycle) => cycle.start <= today && today < cycle.end);
   if (active) {
     const reading = readingForCycle(chart, active);
+    const next = cycles[cycles.indexOf(active) + 1];
     $('#current-luck').innerHTML = `
       <section class="panel reading-overview" aria-labelledby="current-luck-title">
         <h2 id="current-luck-title">현재 대운 · ${active.korean} <small>${active.hanja}</small></h2>
         <p class="reading-lead">${reading.title}</p>
         <p>${reading.direction}</p>
+        <p class="section-subtitle">현재 구간 ${active.start} ~ ${shiftDate(active.end, -1)}${next ? ` · 다음 대운 ${next.korean} (${next.start} 시작)` : ''}</p>
       </section>`;
   } else {
     const status = today < cycles[0].start ? `첫 대운이 ${cycles[0].start}에 시작하느니라.` : '지금은 아래에 계산한 10회 대운의 범위를 지났느니라.';
@@ -212,54 +240,79 @@ function renderLuck() {
 const displayDate = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long', timeZone: 'UTC' });
 const shortDate = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', timeZone: 'UTC' });
 
+function renderHome() {
+  const fortune = dailyFortune(chart, today);
+  const heading = fortune.title === '눈에 보이는 결과를 챙기는 날'
+    ? '<h2 id="daily-summary-title" class="daily-summary-title-two-lines"><span>눈에 보이는 결과를</span> <span>챙기는 날</span></h2>'
+    : `<h2 id="daily-summary-title">${fortune.title}</h2>`;
+  const dateLabel = $('#daily-date-label');
+  dateLabel.dateTime = today;
+  dateLabel.textContent = displayDate.format(new Date(`${today}T00:00:00Z`));
+  $('#daily-summary-content').innerHTML = `${heading}<p>${fortune.summary}</p>`;
+}
+
 function renderDaily() {
   const fortune = dailyFortune(chart, selectedDate);
   const { application, food, meeting } = dailyRecommendations(chart, fortune, fortuneDate.max);
   const dates = application.dates.map(date =>
     `<li><time datetime="${date}">${shortDate.format(new Date(`${date}T00:00:00Z`))}</time></li>`).join('');
-  const heading = fortune.title === '눈에 보이는 결과를 챙기는 날'
-    ? '<h2 class="daily-summary-title-two-lines"><span>눈에 보이는 결과를</span> <span>챙기는 날</span></h2>'
-    : `<h2>${fortune.title}</h2>`;
-  $('#daily-date-label').textContent = displayDate.format(new Date(`${selectedDate}T00:00:00Z`));
-  $('#daily-title').textContent = selectedDate === today ? '오늘의 운세' : '일일 운세';
   fortuneDate.value = selectedDate;
   $('#previous-day').disabled = selectedDate <= fortuneDate.min;
   $('#next-day').disabled = selectedDate >= fortuneDate.max;
   $('#go-today').disabled = selectedDate === today;
-  $('#daily-content').innerHTML = `
-    <article class="daily-summary">
-      <span class="outline-label">${selectedDate === today ? '오늘의 총운' : '총운'} · ${fortune.ganji}일 ${fortune.hanja}</span>
-      ${heading}
-      <p>${fortune.summary}</p>
-    </article>
-    <section class="daily-recommendations" aria-labelledby="daily-recommendations-title">
-      <h2 id="daily-recommendations-title" class="daily-grid-title">${selectedDate === today ? '오늘의 추천' : '조회일 추천'}</h2>
-      <div class="recommendation-grid">
-        <article class="recommendation-card recommendation-application">
-          <h3><span class="mini-icon" aria-hidden="true">${applicationIcon}</span>이력서 제출</h3>
-          <p class="recommendation-title">${application.title}</p>
-          <p>${application.description}</p>
-          ${dates ? `<p class="recommendation-dates-label">조회일 포함 2주 내 추천일</p><ul class="recommendation-dates">${dates}</ul>` : ''}
-        </article>
-        <article class="recommendation-card recommendation-food">
-          <h3><span class="mini-icon" aria-hidden="true">${foodIcon}</span>오행 음식</h3>
-          <p class="recommendation-title">${food.title}</p>
-          <p>${food.description}</p>
-        </article>
-        <article class="recommendation-card recommendation-meeting">
-          <h3><span class="mini-icon" aria-hidden="true">${heartIcon}</span>연인 만남</h3>
-          <p class="recommendation-title">${meeting.title}</p>
-          <p>${meeting.description}</p>
-        </article>
-      </div>
-    </section>
-    <h2 class="daily-grid-title">분야별 운세</h2>
-    <div class="daily-grid">${fortune.categories.map(({ key, label, description }) => `
-      <article class="fortune-${key}">
-        <h3><span class="mini-icon" aria-hidden="true">${dailyIcons[key]}</span>${label}</h3>
+  const categoryRows = readingsForDay(fortune).map(({ key, label, title, description, basis, context, caution, action }) => `
+    <details name="daily-fortune" class="reading-disclosure fortune-${key}">
+      <summary>
+        <span class="disclosure-title"><span class="mini-icon" aria-hidden="true">${dailyIcons[key]}</span><strong>${label}</strong></span>
+        <span class="disclosure-subtitle">${title}</span>
+        <span class="disclosure-arrow" aria-hidden="true">${nextIcon}</span>
+      </summary>
+      <div class="disclosure-body">
         <p>${description}</p>
-      </article>`).join('')}</div>
-    <details class="source-note"><summary>일진 풀이 기준</summary><p>${fortune.basis}</p></details>`;
+        <p class="reading-basis">${basis}</p>
+        <dl class="reading-points">
+          <div><dt>흐름</dt><dd>${context}</dd></div>
+          <div><dt>조심할 점</dt><dd>${caution}</dd></div>
+          <div><dt>해 볼 일</dt><dd>${action}</dd></div>
+        </dl>
+      </div>
+    </details>`).join('');
+  const guideRows = [
+    { label: '이력서 제출', icon: applicationIcon, ...application, className: 'recommendation-application' },
+    { label: '오행 음식', icon: foodIcon, ...food, className: 'recommendation-food' },
+    { label: '연인 만남', icon: heartIcon, ...meeting, className: 'recommendation-meeting' },
+  ].map(({ label, icon, title, description, className, dates: recommended }) => `
+    <details name="daily-guide" class="reading-disclosure ${className}">
+      <summary>
+        <span class="disclosure-title"><span class="mini-icon" aria-hidden="true">${icon}</span><strong>${label}</strong></span>
+        <span class="disclosure-subtitle">${title}</span>
+        <span class="disclosure-arrow" aria-hidden="true">${nextIcon}</span>
+      </summary>
+      <div class="disclosure-body">
+        <p>${description}</p>
+        ${recommended && dates ? `<p class="reading-basis">조회일 포함 2주 내 추천일</p><ul class="recommendation-dates">${dates}</ul>` : ''}
+      </div>
+    </details>`).join('');
+  $('#daily-content').innerHTML = `
+    <article class="panel reading-overview">
+      <div class="section-head reading-overview-head">
+        <h2>${fortune.title}</h2>
+        <span class="outline-label">${fortune.ganji}일 ${fortune.hanja}</span>
+      </div>
+      <p>${fortune.summary}</p>
+      <details class="source-note">
+        <summary>일진을 읽는 법</summary>
+        <p>${fortune.basis} 본기는 지지 안에서 중심이 되는 천간이니라. 분야별 풀이의 ‘일진’ 표시는 그 분야를 읽는 데 참조한 글자이니라.</p>
+      </details>
+    </article>
+    <section class="panel feature-panel" aria-labelledby="daily-topics-title">
+      <div class="section-title"><h2 id="daily-topics-title">분야별 운세</h2></div>
+      <div class="reading-list daily-topics">${categoryRows}</div>
+    </section>
+    <section class="panel feature-panel" aria-labelledby="daily-recommendations-title">
+      <div class="section-title"><h2 id="daily-recommendations-title">${selectedDate === today ? '오늘의 추천' : '조회일 추천'}</h2></div>
+      <div class="reading-list daily-topics">${guideRows}</div>
+    </section>`;
 }
 
 function verseAdvice(themes) {
@@ -271,16 +324,21 @@ function renderAnnual() {
   const year = Number(fortuneYear.value);
   const fortune = annualFortune(chart.lunar, year);
   const themes = themesForVerse(fortune.chongun, 3);
+  const yearContext = contextForVerse(fortune.code, fortune.chongun);
   const monthLines = Object.entries(fortune.months).map(([month, line]) => {
     const topics = themesForVerse(line);
+    const monthContext = contextForVerse(fortune.code, line, month);
+    const solar = lunarMonthStart(year, Number(month));
+    const solarLabel = solar.year === year ? `${solar.month}월 ${solar.day}일` : koreanDate(solar);
     return `
       <details name="tojeong-month" class="reading-disclosure">
         <summary>
           <span class="disclosure-title"><strong>음력 ${month}월</strong></span>
-          <span class="disclosure-subtitle">${topics.map(({ label }) => label).join(' · ')}</span>
+          <span class="disclosure-subtitle">양력 ${solarLabel} 시작 · ${topics.map(({ label }) => label).join(' · ')}</span>
           <span class="disclosure-arrow" aria-hidden="true">${nextIcon}</span>
         </summary>
         <div class="disclosure-body">
+          ${monthContext ? `<p>${monthContext}</p>` : ''}
           ${verseAdvice(topics)}
           <figure class="verse-quote"><figcaption>전통 풀이</figcaption><blockquote>${line}</blockquote></figure>
         </div>
@@ -299,6 +357,7 @@ function renderAnnual() {
       <p class="reading-lead">${themes.map(({ label }) => label).join(' · ')}</p>
       <details class="source-note">
         <summary>총운 자세히 보기</summary>
+        ${yearContext ? `<p>${yearContext}</p>` : ''}
         ${verseAdvice(themes)}
         <figure class="verse-quote"><figcaption>전통 풀이</figcaption><blockquote>${fortune.chongun}</blockquote></figure>
       </details>
@@ -309,7 +368,8 @@ function renderAnnual() {
       <div class="reading-list month-grid">${monthLines}</div>
       <details class="source-note">
         <summary>토정비결 계산 기준과 출처</summary>
-        <p>음력 출생일과 조회 연도의 전통 144괘 계산을 따릅니다. 옥황상제 풀이는 해당 괘의 주제를 일상에 비추어 읽은 것입니다.</p>
+        <p>음력 출생일과 조회 연도의 전통 144괘 계산을 따릅니다. 작괘에 쓴 세는 나이는 ${fortune.chart.koreanAge}세이며, 괘의 상·중·하는 ${fortune.sang}·${fortune.jung}·${fortune.ha}입니다.</p>
+        <p>월별 목록의 양력 시작일은 각 평달의 음력 초하루입니다. 옥황상제 풀이는 전통 문구를 일상에 비추어 읽은 것입니다.</p>
         ${notes ? `<p>${notes}</p>` : ''}
         <p>전통 문구 출처 <a href="https://github.com/molpass/mcp-tojeong" target="_blank" rel="noreferrer">mcp-tojeong 144괘 한글판</a></p>
       </details>
@@ -324,7 +384,7 @@ function render() {
     const value = firstYear + offset;
     return new Option(`${value}년`, value, false, value === year);
   }));
-  $('#active-profile-name').textContent = profiles.get(activeProfileId)?.name ?? (ownProfileIsExample ? '예시 사주' : '내 사주');
+  $('#active-profile-name').textContent = profiles.get(activeProfileId)?.name ?? (ownProfile === exampleBirth ? '예시 사주' : '내 사주');
   screenRenderers[activeScreen]?.();
 }
 
@@ -352,9 +412,18 @@ $('#cancel-profile').addEventListener('click', () => {
 });
 
 $('#delete-profile').addEventListener('click', () => {
-  const entry = profiles.get(activeProfileId);
-  if (!entry || !window.confirm(`‘${entry.name}’ 프로필을 삭제할까요?`)) return;
-  profiles.delete(activeProfileId);
+  if (activeProfileId === self) {
+    if (!window.confirm('이 브라우저에 저장된 내 사주를 지울까요?')) return;
+    if (!clearOwnProfile()) {
+      profileStatus.textContent = '브라우저에서 내 사주를 지우지 못했습니다.';
+      return;
+    }
+    ownProfile = exampleBirth;
+  } else {
+    const entry = profiles.get(activeProfileId);
+    if (!entry || !window.confirm(`‘${entry.name}’을 이 탭에서 삭제할까요?`)) return;
+    profiles.delete(activeProfileId);
+  }
   activateProfile(self);
   profileStatus.textContent = '프로필을 삭제했습니다.';
   profileSelect.focus();
@@ -395,13 +464,17 @@ form.addEventListener('submit', (event) => {
       profileName.value = name;
     } else {
       ownProfile = birth;
-      ownProfileIsExample = false;
     }
+    const browserStorageAvailable = isOtherPerson || saveOwnProfile(birth);
     renderProfileControls();
     profileStatus.textContent = '';
     chart = nextChart;
     errorLine.hidden = true;
     render();
+    if (!browserStorageAvailable) {
+      profileStatus.textContent = '브라우저에 저장할 수 없어 이 탭에서만 사용합니다. 아래 만세력 메뉴에서 풀이를 볼 수 있습니다.';
+      return;
+    }
     location.hash = '#manse';
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
@@ -410,6 +483,7 @@ form.addEventListener('submit', (event) => {
   }
 });
 
+$('.daily-detail-link').addEventListener('click', () => { selectedDate = today; });
 fortuneYear.addEventListener('change', renderAnnual);
 fortuneDate.addEventListener('change', () => {
   if (fortuneDate.value && fortuneDate.validity.valid) selectedDate = fortuneDate.value;
@@ -440,7 +514,8 @@ function refreshDate() {
     fortuneYear.value = today.slice(0, 4);
     if (activeScreen === 'tojeong') renderAnnual();
   }
-  if (activeScreen === 'daily') renderDaily();
+  if (activeScreen === 'daily') renderHome();
+  if (activeScreen === 'daily-detail') renderDaily();
   if (activeScreen === 'daewoon') renderLuck();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDate(); });
@@ -455,9 +530,11 @@ function showScreen(event) {
   activeScreen = screen.id;
   screenRenderers[activeScreen]?.();
   for (const item of screens) item.hidden = item !== screen;
+  $('#chart-basis-note').hidden = screen.id === 'daily';
   for (const link of screenLinks) {
     const current = link.hash === `#${screen.id}`;
-    const parent = screen.id === 'compatibility' && link.hash === '#manse';
+    const parent = (screen.id === 'compatibility' && link.hash === '#manse') ||
+      (screen.id === 'daily-detail' && link.hash === '#daily');
     link.classList.toggle('active', current || parent);
     if (current) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -473,13 +550,14 @@ window.addEventListener('hashchange', showScreen);
 
 const refreshCompatibility = mountCompatibility(() => ({
   activeId: activeProfileId,
-  profiles: new Map([[self, { name: ownProfileIsExample ? '예시 사주' : '내 사주', birth: ownProfile }], ...profiles]),
+  profiles: new Map([[self, { name: ownProfile === exampleBirth ? '예시 사주' : '내 사주', birth: ownProfile }], ...profiles]),
 }));
 const screenRenderers = {
   profiles() {
     clearLegacyButton.hidden = !hasLegacyProfiles();
   },
-  daily: renderDaily,
+  daily: renderHome,
+  'daily-detail': renderDaily,
   manse() {
     renderPillars();
     renderReading();
@@ -491,7 +569,7 @@ const screenRenderers = {
 activateProfile(self);
 showScreen();
 mountFortuneChat(() => ({
-  chart, date: selectedDate, year: Number(fortuneYear.value),
+  chart, date: activeScreen === 'daily' ? today : selectedDate, year: Number(fortuneYear.value),
   profileName: $('#active-profile-name').textContent,
 }));
 

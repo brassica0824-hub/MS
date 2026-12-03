@@ -93,6 +93,11 @@ export function mountCompatibility(getProfiles) {
     const firstChart = calculateProfile(first.birth);
     const secondChart = calculateProfile(second.birth);
     const { stem, branch, elements } = compatibilityFor(firstChart, secondChart);
+    const greatestGap = Math.max(...elements.map(({ first, second }) => Math.abs(first - second)));
+    const differing = elements.filter(({ first, second }) => Math.abs(first - second) === greatestGap);
+    const elementReading = greatestGap
+      ? `겉글자에서 비중 차이가 가장 큰 오행은 ${differing.map(({ element, first, second }) => `${element}(${first}개와 ${second}개)`).join(', ')}으로구나. ${differing.map(({ element }) => ELEMENT_INFO[element].theme).join(', ')}을 예로 들어 각자가 일할 때나 쉴 때 중요하게 보는 점을 물어 보아라.`
+      : '겉글자에서 센 오행의 개수가 같구나. 같은 오행이라도 자리와 글자의 조합에 따라 풀이가 달라지니, 실제 생활에서 어떤 점을 비슷하게 느끼는지 말해 보아라.';
     const person = ({ dayPillar }, side) => `
       <div class="compatibility-person compatibility-${side}">
         <span class="compatibility-name"></span>
@@ -133,6 +138,11 @@ export function mountCompatibility(getProfiles) {
           <span class="compatibility-name compatibility-second"></span>
         </div>
         ${meters}
+        <details class="source-note">
+          <summary>오행 차이 풀이 보기</summary>
+          <p>${elementReading}</p>
+          <p>앞 숫자는 첫 번째 인물, 뒤 숫자는 두 번째 인물 기준이니라. 다음에 의논할 일이 생기거든 각자가 꼭 지키고 싶은 조건 하나씩을 말하고, 둘 다 해 볼 수 있는 작은 약속을 정하여라.</p>
+        </details>
       </section>`;
     for (const element of result.querySelectorAll('.compatibility-first .compatibility-name, .compatibility-legend .compatibility-first')) {
       element.textContent = first.name;
