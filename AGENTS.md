@@ -11,3 +11,8 @@
 ## 스킬 찾기
 
 이 저장소의 모든 하위 프로젝트에서 새 기능에 맞는 스킬을 찾을 때는 [Find Skills](.agents/skills/find-skills/SKILL.md)를 사용한다.
+
+## 웹 UX 설계와 검수
+
+- 발주사와 운영사의 사용자 여정, 사용성 테스트 계획은 [UX Researcher & Designer](.agents/skills/ux-researcher-designer/SKILL.md)를 사용한다.
+- 웹 화면의 접근성, 키보드 조작, 폼, 반응형 레이아웃을 검토할 때는 [Web Design Guidelines](.agents/skills/web-design-guidelines/SKILL.md)를 사용한다.
