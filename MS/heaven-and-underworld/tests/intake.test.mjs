@@ -14,6 +14,16 @@ test('생년월일과 태어난 시각을 한 칸에서 읽고 시각 생략을 
     date: '2017-05-01', calendar: { calendar: 'lunar', leap: true }, time: '14:30'
   });
   assert.equal(readBirthEntry('19950516 25:00'), null);
+  assert.equal(readBirthEntry('1995.05.16 .24.00 양력'), null);
+  assert.equal(readBirthEntry('1995.05.16 .14.30 양력 음력'), null);
+  assert.deepEqual(readBirthEntry('1995.05.16 .14.30 양력'), {
+    ...afternoon, calendar: { calendar: 'solar', leap: false }
+  });
+  assert.deepEqual(readBirthEntry('1995.05.16.14.30'), afternoon);
+  assert.deepEqual(readBirthEntry('2017.05.01 .14.30 음력 윤달'), {
+    date: '2017-05-01', calendar: { calendar: 'lunar', leap: true }, time: '14:30'
+  });
+  assert.equal(formatBirthEntry(afternoon, { dotted: true }), '1995.05.16 .14.30');
 });
 
 test('한 칸에 적은 고민에서 출생 정보를 분리하고 잘못된 시각은 거절한다', () => {

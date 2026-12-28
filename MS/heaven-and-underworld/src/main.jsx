@@ -79,7 +79,8 @@ function Footer({ onGuide }) {
 
 function Home({ session, config, busy, error, canRetry, create, send, act, retryAction, finish }) {
   const [scene, setScene] = useState('welcome');
-  const [initialTopic, setInitialTopic] = useState(null);
+  const [intake, setIntake] = useState(null);
+  const [birth, setBirth] = useState(birthDefaults);
   const [round, setRound] = useState(0);
   const [showResult, setShowResult] = useState(false);
   const stage = useRef(null);
@@ -88,8 +89,8 @@ function Home({ session, config, busy, error, canRetry, create, send, act, retry
   const captions = useStageCaptions();
   const host = captions.line?.speaker || showSpeakers.reading;
 
-  function start(topic = null) {
-    setInitialTopic(topic);
+  function start(topic, failure = null) {
+    setIntake({ topic, failure });
     setRound(old => old + 1);
     setScene('intake');
     captions.clear();
@@ -115,8 +116,19 @@ function Home({ session, config, busy, error, canRetry, create, send, act, retry
     if (session.result) open(result);
     else if (await finish()) setShowResult(true);
   }
+
+  async function startReading(data) {
+    const failure = await create(data);
+    if (!failure) {
+      captions.clear();
+      setScene('reading');
+    }
+    return failure;
+  }
+
   return <>
-    <ReadingLibrary hidden={active} onStart={start} busy={busy} session={session} error={error}
+    <ReadingLibrary hidden={active} onStart={start} busy={busy} session={session} error={error} birth={birth} onBirthChange={setBirth}
+      onQuickStart={(topic, birth) => startReading({ topic, birth, consent: true, aiConsent: false, speaker: showSpeakers.reading })}
       onResume={() => setScene('reading')} />
     {active && <section className="hero hero-live" ref={stage} data-phase={scene} data-host={host} data-speaking={captions.speaking || undefined}
       data-tone={captions.line?.speaker || host}>
@@ -140,12 +152,8 @@ function Home({ session, config, busy, error, canRetry, create, send, act, retry
             <li aria-current={scene === 'intake' ? 'step' : undefined}>출생 정보</li>
             <li aria-current={scene === 'reading' ? 'step' : undefined}>사주 풀이</li>
           </ol>
-          {scene === 'intake' && <Intake key={round} initialTopic={initialTopic} config={config} captions={captions}
-            create={async data => {
-              const failure = await create(data);
-              if (!failure) { captions.clear(); setScene('reading'); }
-              return failure;
-            }} busy={busy} />}
+          {scene === 'intake' && <Intake key={round} initialTopic={intake.topic} initialFailure={intake.failure}
+            birth={birth} onBirthChange={setBirth} config={config} captions={captions} create={startReading} busy={busy} />}
           {scene === 'reading' && session && (session.show
             ? <ShowReading session={session} captions={captions} busy={busy} error={error} canRetry={canRetry}
               act={act} retryAction={retryAction} openChart={() => open(chart)} showResult={openResult} />
@@ -165,7 +173,7 @@ function Home({ session, config, busy, error, canRetry, create, send, act, retry
     </dialog>}
     {session?.result && <dialog ref={result} className="scene-dialog result-book" aria-label="상담 결과">
       <Result key={session.show?.run || session.id} session={session}
-        onRestart={() => { result.current?.close(); start(session.topic); }} />
+        onRestart={() => { result.current?.close(); setBirth(birthDefaults); start(session.topic); }} />
     </dialog>}
   </>;
 }
@@ -307,14 +315,13 @@ function BirthFields({ value, onChange, busy, failure, partner = false, parsed }
   </div>;
 }
 
-function Intake({ initialTopic, config, captions, create, busy }) {
+function Intake({ initialTopic, initialFailure, birth, onBirthChange, config, captions, create, busy }) {
   const [selected, setSelected] = useState(() => initialTopic && { id: initialTopic, label: topics[initialTopic].label });
-  const [birth, setBirth] = useState(birthDefaults);
   const [otherBirth, setOtherBirth] = useState(birthDefaults);
   const [partnerConsent, setPartnerConsent] = useState(false);
   const [aiConsent, setAiConsent] = useState(false);
   const [month, setMonth] = useState('');
-  const [failure, setFailure] = useState(null);
+  const [failure, setFailure] = useState(initialFailure);
   const present = captions.present;
   const parsed = readConsultationEntry(birth.text);
   const typed = readConcern(parsed?.concern || '');
@@ -333,7 +340,7 @@ function Intake({ initialTopic, config, captions, create, busy }) {
 
   function editBirth(next, partner = false) {
     const previous = partner ? otherBirth : birth;
-    (partner ? setOtherBirth : setBirth)(next);
+    (partner ? setOtherBirth : onBirthChange)(next);
     const changedInput = ['text', 'calendar', 'leap', 'zone'].some(field => next[field] !== previous[field]);
     if (failure && changedInput && (!birthError || Boolean(partnerError) === partner)) setFailure(null);
   }
@@ -494,10 +501,10 @@ function ShowReading({ session, captions, busy, error, canRetry, act, retryActio
 
   useEffect(() => {
     if (!chapter) return;
-    if (lastChapter.current && lastChapter.current !== chapter.id) {
+    if (lastChapter.current !== chapter.id) {
       setSelecting(false);
       heading.current?.focus({ preventScroll: true });
-      heading.current?.scrollIntoView({ block: 'nearest', behavior: motionBehavior() });
+      if (lastChapter.current) heading.current?.scrollIntoView({ block: 'nearest', behavior: motionBehavior() });
     }
     lastChapter.current = chapter.id;
   }, [chapter]);

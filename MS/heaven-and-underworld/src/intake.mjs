@@ -61,6 +61,7 @@ function readTime(text) {
   if (/^(?:(?:출생\s*)?시간(?:은|을)?\s*)?(?:모름|몰라요|모릅니다|잘\s*모르겠어요|모르겠어요)$/.test(text)) return '';
   if (text === '정오' || text === '자정') return text === '정오' ? '12:00' : '00:00';
   const source = normalizeSpokenUnits(text.replace(/(?:에\s*)?태어났어요[.!]?$/, '').trim())
+    .replace(/^\.?(\d{1,2})\.(\d{2})$/, '$1:$2')
     .replace(/^(\d{2})(\d{2})$/, '$1:$2');
   const match = /^(?:(오전|오후|AM|PM)\s*)?(\d{1,2})(?::(\d{2})|\s*시(?:\s*(\d{1,2})\s*분|\s*(반))?)$/i.exec(source);
   if (!match) return null;
@@ -90,7 +91,10 @@ export function readConcern(text) {
 }
 
 export function readBirthEntry(text) {
-  const value = text.trim().replace(/[.。?!]+$/, '').trim();
+  const raw = text.trim().replace(/[.。?!]+$/, '').trim();
+  const suffix = /(?:\s+(?:양력|음력|윤달|평달))+$/.exec(raw);
+  const value = (suffix ? `${suffix[0].trim()} ${raw.slice(0, suffix.index)}` : raw)
+    .replace(/(\d{4}\.\d{1,2}\.\d{1,2})\.(\d{1,2}\.\d{2})$/, '$1 .$2');
   const dateOnly = readDate(value);
   if (dateOnly) return { ...dateOnly, time: '' };
 
@@ -109,11 +113,11 @@ export function readBirthEntry(text) {
   return null;
 }
 
-export function formatBirthEntry({ date, time }) {
+export function formatBirthEntry({ date, time }, { dotted = false } = {}) {
   const day = date.replaceAll('-', '.');
   if (!time) return day;
   const [hours, minutes] = time.split(':');
-  return `${day}  ${hours}시${minutes}분`;
+  return dotted ? `${day} .${hours}.${minutes}` : `${day}  ${hours}시${minutes}분`;
 }
 
 export function readConsultationEntry(text) {
