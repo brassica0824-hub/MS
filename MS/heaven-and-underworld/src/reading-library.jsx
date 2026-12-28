@@ -3,23 +3,27 @@ import { topicGroups, topics } from '../shared/catalog.mjs';
 import { showTopics } from '../server/show-content.mjs';
 
 const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g, '');
-const covers = { overview: 'palace', love: 'cranes', work: 'ledger', life: 'garden', time: 'river' };
-const pairedTopics = ['compatibility', 'marriage', 'reunion'];
 const featuredTopics = [
-  { id: 'life', cover: 'hosts', heading: '나의 사주를 펼치다' },
-  { id: 'love', cover: 'cranes', heading: '마음이 가는 쪽으로' },
-  { id: 'wealth', cover: 'ledger', heading: '돈이 드나드는 자리' },
-  { id: 'year', cover: 'river', heading: '한 해를 건너는 법' }
+  { id: 'life', heading: '나의 사주를 펼치다', showHosts: true },
+  { id: 'love', heading: '마음이 가는 쪽으로' },
+  { id: 'wealth', heading: '돈이 드나드는 자리' },
+  { id: 'year', heading: '한 해를 건너는 법' }
 ];
 
 const groups = topicGroups.map(group => ({
   ...group,
   topics: group.topics.map(topic => {
     const chapters = showTopics[topic.id].map(({ title }) => title);
-    const cover = pairedTopics.includes(topic.id) ? 'pendants' : covers[group.id];
-    return { ...topic, cover, chapters, searchText: normalize([topic.label, topic.prompt, ...chapters].join(' ')) };
+    return { ...topic, chapters, searchText: normalize([topic.label, topic.prompt, ...chapters].join(' ')) };
   })
 }));
+
+function TopicArt({ topic, className, showHosts = false, lazy = false }) {
+  return <img className={`topic-art ${className}`} alt="" decoding="async"
+    src={showHosts ? '/characters/hero.webp' : `/characters/topics/${topic}.webp`}
+    width={showHosts ? 1536 : 512} height={showHosts ? 1024 : 336}
+    data-portrait={showHosts || undefined} loading={lazy ? 'lazy' : undefined} />;
+}
 
 function FeaturedReadings({ onSelect }) {
   const [index, setIndex] = useState(0);
@@ -43,7 +47,7 @@ function FeaturedReadings({ onSelect }) {
   return <section className="featured-reading" aria-label="추천 상담"
     onTouchStart={event => { const { clientX, clientY } = event.touches[0]; origin.current = [clientX, clientY]; }}
     onTouchEnd={finishSwipe} onTouchCancel={() => { origin.current = null; }}>
-    <div className="featured-art topic-art" data-cover={reading.cover} aria-hidden="true" />
+    <TopicArt className="featured-art" topic={reading.id} showHosts={reading.showHosts} />
     <div className="featured-copy" aria-live="polite">
       <p className="featured-label">{topics[reading.id].label}</p>
       <h1>{reading.heading}</h1>
@@ -127,7 +131,7 @@ export function ReadingLibrary({ hidden, busy, session, error, onStart, onResume
           <ul className="library-grid">
             {group.topics.map(topic => <li key={topic.id}>
               <button className="topic-card" type="button" onClick={() => showTopic(topic.id)} aria-haspopup="dialog">
-                <span className="topic-card-art topic-art" data-cover={topic.cover} aria-hidden="true" />
+                <TopicArt className="topic-card-art" topic={topic.id} lazy />
                 <span className="topic-card-text">
                   <strong>{topic.label}</strong>
                   <span className="topic-arrow" aria-hidden="true">↗</span>
@@ -143,7 +147,7 @@ export function ReadingLibrary({ hidden, busy, session, error, onStart, onResume
     <dialog ref={details} className="topic-detail" aria-labelledby="topic-detail-title" onClose={() => setSelected(null)}>
       {selected && <>
         <header className="topic-detail-cover">
-          <div className="topic-art" data-cover={selected.cover} aria-hidden="true" />
+          <TopicArt className="topic-detail-art" topic={selected.id} />
           <div className="topic-detail-heading">
             <p className="topic-detail-group">{selected.group}</p>
             <h2 id="topic-detail-title">{selected.label}</h2>

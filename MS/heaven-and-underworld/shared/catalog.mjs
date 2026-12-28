@@ -1,4 +1,4 @@
-export const serviceName = '옥황상제와 염라대왕';
+export const serviceName = '갓생살롱';
 
 export const characters = {
   jade: { name: '옥황상제', realm: '선계', role: '마음을 살피는 다정한 시선' },

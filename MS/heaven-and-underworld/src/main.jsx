@@ -62,7 +62,10 @@ function Header({ onHome }) {
     <div className="header-inner shell">
       <a href="#home" className="brand" aria-label={serviceName + ' 홈'} onClick={event => { event.preventDefault(); onHome(); }}>
         <span className="brand-mark" aria-hidden="true">☾<i>✦</i></span>
-        <span>{serviceName}</span>
+        <span className="brand-wordmark" aria-hidden="true">
+          <span className="brand-prefix" lang="en">GOD</span><span className="brand-hanja" lang="ko-Hani">生</span>{' '}
+          <span className="brand-name">살롱</span>
+        </span>
       </a>
     </div>
   </header>;
