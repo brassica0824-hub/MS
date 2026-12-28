@@ -335,7 +335,7 @@ dialog::backdrop { background: #1a2421ba; }
 .question-answer:focus { outline: none; }
 .question-answer .caption-choices { margin-top: .64rem; }
 .show-stage .caption-dialogue { margin-bottom: 0; }
-.hero .show-pending, .hero .show-subtitle { margin: 0; color: #f1e9d6; font-size: .97rem; line-height: 1.5; }
+.hero .show-pending { margin: 0; color: #f1e9d6; font-size: .97rem; line-height: 1.5; }
 .reading-topics { border: 0; padding: 0; margin: .65rem 0 0; }
 .reading-topics legend { color: #fff4db; font-size: .97rem; font-weight: 730; }
 .extra-topics { margin-top: .66rem; }
@@ -425,13 +425,12 @@ dialog::backdrop { background: #1a2421ba; }
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
   gap: 9px; margin-top: 11px;
 }
-.guide-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; flex: 1 1 410px; }
 .guide-pick {
   display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: center; gap: .6rem;
+  flex: 1 1 220px;
   text-align: start; padding: .55rem .75rem; min-height: 58px; border: 1px solid var(--library-stroke);
-  color: #fbf1dc; background: #1c282e; border-radius: 10px;
+  color: #fbf1dc; background: #292330; border-radius: 10px;
 }
-.guide-pick[data-host="underworld"] { background: #292330; }
 .guide-pick:hover:not(:disabled), .guide-resume:hover:not(:disabled) { border-color: #e5c98aa6; }
 .guide-pick .portrait { display: block; width: 38px; aspect-ratio: 1; border-radius: 7px; }
 .guide-pick strong { font-size: .93rem; line-height: 1.35; }
@@ -488,8 +487,8 @@ dialog::backdrop { background: #1a2421ba; }
 .topic-detail h3 { font-size: .93rem; color: #eff2ec; }
 .topic-outline { margin: .42rem 0 1rem; padding-inline-start: 1.2rem; color: #e0e6dd; }
 .topic-outline li { padding-block: .18rem; }
-.topic-guides, .book-shortcuts { display: flex; flex-wrap: wrap; gap: .5rem; }
-.topic-guides .button { flex: 1 1 145px; }
+.book-shortcuts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.topic-start { width: 100%; }
 
 .intake-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .intake-heading h2 { font: 500 clamp(1.3rem, 4.5vw, 1.75rem)/1.3 var(--serif); }

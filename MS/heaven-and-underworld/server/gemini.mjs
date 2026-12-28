@@ -1,3 +1,5 @@
+import { showSpeakers } from '../shared/catalog.mjs';
+
 const propertiesFor = names => Object.fromEntries(names.map(name => [name, { type: 'STRING' }]));
 const speaker = { type: 'STRING', enum: ['jade', 'underworld'] };
 const emotion = { type: 'STRING', enum: ['neutral', 'smile', 'concern', 'surprise'] };
@@ -21,20 +23,24 @@ const showLine = {
   type: 'OBJECT', required: ['speaker', 'message', 'emotion'],
   properties: { speaker, emotion, message: { type: 'STRING' } }
 };
-const showPair = { type: 'ARRAY', items: showLine, minItems: 2, maxItems: 2 };
+const showReplies = role => ({
+  type: 'ARRAY', minItems: 1, maxItems: 1,
+  items: { ...showLine, properties: { ...showLine.properties, speaker: { type: 'STRING', enum: [role] } } }
+});
+const readingReplies = showReplies(showSpeakers.reading);
 const readingFields = ['core', 'everyday', 'balance'];
 const episodeSchema = {
-  type: 'OBJECT', required: ['scene', 'reading', 'replies', 'opinions', 'followUpQuestion'],
+  type: 'OBJECT', required: ['scene', 'reading', 'replies'],
   properties: {
     scene: { type: 'STRING' },
     reading: { type: 'OBJECT', required: readingFields, properties: propertiesFor(readingFields) },
-    replies: showPair, opinions: showPair, followUpQuestion: showLine
+    replies: readingReplies
   }
 };
-const showQuestionSchema = { type: 'OBJECT', required: ['replies'], properties: { replies: showPair } };
+const showQuestionSchema = { type: 'OBJECT', required: ['replies'], properties: { replies: showReplies(showSpeakers.question) } };
 const publicEpisodeSchema = {
   type: 'OBJECT', required: ['scene', 'everyday', 'replies'],
-  properties: { ...propertiesFor(['scene', 'everyday']), replies: showPair }
+  properties: { ...propertiesFor(['scene', 'everyday']), replies: readingReplies }
 };
 
 const guidance = [
@@ -48,9 +54,9 @@ const guidance = [
   '빈말보다 구체적인 행동 또는 확인 방법을 제안한다. 읽기 쉬운 한국어 일반 텍스트만 출력한다.'
 ].join(' ');
 const showGuidance = [
-  '한국어 사주 토크쇼의 공동 진행자다. 옥황상제(jade)는 다정하고 여유롭다. 평소 해요체로 말하고 가끔 능글맞은 표현이나 신조어를 엉뚱하게 받아들인다.',
-  '염라대왕(underworld)은 짧은 반말로 확인할 사실을 짚는다. 건조한 농담이 있어도 손님을 무시하거나 모욕하지 않고 끝에는 손님 편에 선다.',
-  '둘 중 누구든 먼저 말할 수 있다. 대사 순서와 호흡을 바꾸고, 서로 공감하거나 엉뚱한 소재를 받아 다음 이야기로 넘어간다. 이전 대사와 장면, 비유, 드립을 되풀이하지 않는다.',
+  '한 응답에 지정된 인물만 말한다. 사주 풀이는 염라대왕(underworld)이 맡는다. 짧고 까칠한 반말로 핵심부터 짚으며 상황에는 건조한 농담을 할 수 있다. 손님을 모욕하거나 몰아세우지 않는다.',
+  '질문 답변은 옥황상제(jade)가 맡는다. 따뜻한 해요체로 질문의 답부터 말하고, 선택할 수 있는 작은 행동을 구체적으로 알려준다. 억지로 위로하거나 상대 인물에게 말을 건네지 않는다.',
+  '이전 대사와 장면, 비유, 농담을 되풀이하지 않는다.',
   '신조어는 전달된 사전에서 어울리는 것만 최대 한 개 쓴다. 구체적인 장소와 행동, 반전으로 재미를 만든다.',
   'scene과 reading.everyday에서는 사용자가 선택을 마주치는 구체적인 생활 장면을 그린다. 상반된 성격을 나열하거나 누구에게나 들어맞는 진술을 개인 사주로 포장하지 않는다. 상황은 가능한 이야기로만 제시한다.',
   '해석에 사용할 사실은 chart 및 readingBasis로 제한한다. 정확한 생년월일, 기둥 이름이나 시간, 오행 분포는 별도 엔진의 영역이다. 누락된 시각이나 절기의 정보를 추측하지 말고 간지, 십성, 용신, 수치, 점수, 사건 날짜를 만들어내지 않는다.',
@@ -95,15 +101,13 @@ function showReply(value, limit) {
   return { speaker: value.speaker, message, emotion: value.emotion };
 }
 
-function showPairOf(values, limit = 190) {
-  if (!Array.isArray(values) || values.length !== 2) return null;
-  const lines = values.map(value => showReply(value, limit));
-  return lines.every(Boolean) && lines[0].speaker !== lines[1].speaker ? lines : null;
-}
-
 function validateShow(kind, value, context) {
-  const replies = showPairOf(value?.replies, kind === 'showQuestion' ? 270 : 190);
-  if (!replies) return null;
+  const asking = kind === 'showQuestion';
+  const expected = asking ? showSpeakers.question : showSpeakers.reading;
+  if (!Array.isArray(value?.replies) || value.replies.length !== 1) return null;
+  const line = showReply(value.replies[0], asking ? 700 : 190);
+  if (line?.speaker !== expected) return null;
+  const replies = [line];
   if (kind === 'showQuestion') return { mode: 'gemini', replies };
   const scene = showReply({ speaker: 'jade', emotion: 'neutral', message: value?.scene }, 170)?.message;
   if (kind === 'publicEpisode') {
@@ -119,10 +123,7 @@ function validateShow(kind, value, context) {
   const distinct = new Set(Object.values(reading)).size === readingFields.length;
   const validReading = grounded && distinct && Object.values(reading).every(part =>
     part?.length >= 45 && !/무조건|백퍼센트|운명적으로\s*반드시/.test(part));
-  const opinions = showPairOf(value.opinions);
-  const followUpQuestion = showReply(value.followUpQuestion, 90);
-  return validReading && scene && opinions && followUpQuestion && followUpQuestion.message.endsWith('?')
-    ? { mode: 'gemini', scene, reading, replies, opinions, followUpQuestion } : null;
+  return validReading && scene ? { mode: 'gemini', scene, reading, replies } : null;
 }
 
 export function geminiEnabled() {
@@ -145,11 +146,11 @@ export async function generate(kind, context, {
   const schema = isPublicEpisode ? publicEpisodeSchema : kind === 'episode' ? episodeSchema : kind === 'showQuestion' ? showQuestionSchema
     : kind === 'reply' ? replySchema : kind === 'turn' ? turnSchema : resultSchema;
   const task = isPublicEpisode
-    ? '입력은 모두 공개될 수 있는 사주 토크쇼의 공통 소재다. 개인에 관한 정보가 없다. scene은 주제에 맞는 짧은 생활 장면, everyday는 해당 주제에서 마주치는 한 가지 상황과 가능한 행동을 두세 문장으로 그린다. 말을 단정하지 않는다. 두 진행자가 각자 다른 관점에서 한 줄씩 응수한다. 개인의 명식 해석이나 사건의 예측은 쓰지 않는다. 아라비아 숫자와 한자 없이 자연스러운 한국어로 쓴다.'
+    ? '입력은 모두 공개될 수 있는 사주 토크쇼의 공통 소재다. 개인에 관한 정보가 없다. scene은 주제에 맞는 짧은 생활 장면, everyday는 해당 주제에서 마주치는 한 가지 상황과 가능한 행동을 두세 문장으로 그린다. 말을 단정하지 않는다. replies에는 염라대왕이 혼자 말하는 짧은 반말 한 개를 쓴다. 개인의 명식 해석이나 사건의 예측은 쓰지 않는다. 아라비아 숫자와 한자 없이 자연스러운 한국어로 쓴다.'
     : kind === 'episode'
-    ? 'scene은 주제와 맞는 짧은 상황이다. 핵심은 사주 해석이다. reading.core에서 readingBasis의 dayImage 또는 chapterSymbol의 정확한 표현을 한 번 써서 확인된 상징부터 설명한다. seasonalRelation이 있으면 그 전통 관계가 어떤 상황에서 힘을 잘 쓰게 하는지 이번 주제에 대입한다. chapterLens를 이번 운의 구체적인 특성과 연결한다. reading.everyday에는 해당 상징을 적용해 볼 수 있는 상황과 행동을 하나씩 담는다. reading.balance에서는 조심할 패턴과 실제로 선택을 바꿀 기준을 설명한다. 각 단락은 두세 문장으로 서로 다른 이야기를 쓴다. replies에서 두 진행자가 풀이를 각자 다르게 받아 준다. opinions에는 서로 겹치지 않는 통찰을 짧게 담고 followUpQuestion에는 질문할 기회를 준다.'
+    ? 'scene은 주제와 맞는 짧은 상황이다. 핵심은 사주 해석이다. reading.core에서 readingBasis의 dayImage 또는 chapterSymbol의 정확한 표현을 한 번 써서 확인된 상징부터 설명한다. seasonalRelation이 있으면 그 전통 관계가 어떤 상황에서 힘을 잘 쓰게 하는지 이번 주제에 대입한다. chapterLens를 이번 운의 구체적인 특성과 연결한다. reading.everyday에는 해당 상징을 적용해 볼 수 있는 상황과 행동을 하나씩 담는다. reading.balance에서는 조심할 패턴과 실제로 선택을 바꿀 기준을 설명한다. 각 단락은 두세 문장으로 서로 다른 이야기를 쓴다. replies에는 염라대왕 한 명의 짧고 직설적인 반말을 한 개만 쓴다.'
     : kind === 'showQuestion'
-      ? 'inquiries는 최신 질문의 분류다. 첫 문장에서 물은 항목부터 직접 답한다. requestedFortune이 있으면 지금 읽는 장과 주제가 달라도 요청한 운을 해당 readingBasis와 연결해 풍부하게 설명한다. angle이 wording이면 바로 쓸 수 있는 한국어 문장을, timing이면 확정 날짜 대신 행동 시점이나 준비가 된 기준을, reason이면 이유를 설명한다. 여러 문의는 각각 답한다. 직전 질문을 이어가는 경우 이전과 달리 확인할 점을 하나 더 말한다. 현실의 인물이나 행동은 추측하지 않는다.'
+      ? 'inquiries는 최신 질문의 분류다. 첫 문장에서 물은 항목부터 직접 답한다. requestedFortune이 있으면 지금 읽는 장과 주제가 달라도 요청한 운을 해당 readingBasis와 연결해 풍부하게 설명한다. angle이 wording이면 바로 쓸 수 있는 한국어 문장을, timing이면 확정 날짜 대신 행동 시점이나 준비가 된 기준을, reason이면 이유를 설명한다. 여러 문의는 한 사람이 답하도록 문단을 나눈다. replies에는 옥황상제가 따뜻한 해요체로 직접 답한 대사 한 개만 쓴다. 직전 질문을 이어가는 경우 이전과 달리 확인할 점을 하나 더 말한다. 현실의 인물이나 행동은 추측하지 않는다.'
     : kind === 'turn'
     ? '마지막 답변을 한 문장으로 summary에 기록하고, 이전 답에 맞춰 한 명 또는 두 명의 반응과 question.text의 후속 질문 하나를 작성한다.'
     : kind === 'reply' ? 'userQuestion을 사용자가 직접 물은 최신 질문으로 취급한다. lead의 첫 대사에서 질문에 바로 답한다. 필요할 때 둘째 인물이 현실에서 확인할 점을 덧붙인다. 이전 문답을 참고해서 같은 질문을 되묻지 않는다.'

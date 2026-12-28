@@ -28,12 +28,7 @@ function episodeFixture(index) {
         balance: '다시 보자는 말이 반가웠다면 함께 갈 수 있는 곳을 가볍게 정해요. 상대도 장소나 시간에 의견을 낼 때 어떻게 진행하는지 살피면 좋아요.'
       }
     ][index],
-    replies: [
-      line('jade', ['창가 자리는 햇빛이 좋아요. 마음 두기 좋은 자리도 골라 봐요.', '늦은 점심을 먹을 때는 천천히 들어 봐도 돼요.'][index]),
-      line('underworld', ['난 빨대로 컵 바닥까지 훑기 전에 인사라도 건넬래.', '마음이 앞질렀으면 버스 정류장부터 다시 찾아.'][index])
-    ],
-    opinions: [line('jade', '그대가 좋아하는 말 한마디를 먼저 정해도 좋아요.'), line('underworld', '걱정할 조건이 있는지 실제 약속을 봐.')],
-    followUpQuestion: line('jade', '여기서 조금 더 궁금한 게 있나요?')
+    replies: [line('underworld', ['난 빨대로 컵 바닥까지 훑기 전에 인사라도 건넬래.', '마음이 앞질렀으면 버스 정류장부터 다시 찾아.'][index])]
   };
 }
 
@@ -67,8 +62,9 @@ test('모든 상담 주제에 질문 없이 시작하는 독자적인 풀이와 
       await showAction(session, { id: crypto.randomUUID(), action: 'next', chapter: session.show.episodes.at(-1).chapter.id });
     }
     for (const episode of session.show.episodes) {
-      assert.deepEqual(new Set(episode.replies.map(reply => reply.speaker)), new Set(['jade', 'underworld']));
-      assert(episode.scene && episode.interpretation && episode.followUpQuestion.message.endsWith('?'));
+      assert.deepEqual(episode.replies.map(reply => reply.speaker), ['underworld']);
+      assert(episode.scene && episode.interpretation);
+      assert.equal(episode.followUpQuestion, undefined);
       assert.equal(episode.reading.core, episode.interpretation);
       assert(episode.reading.everyday && episode.reading.balance);
       for (const { message } of episode.replies) {
@@ -87,7 +83,9 @@ test('같은 장에서 묻는 재물운, 선톡 후속 질문, 이직과 수입�
   const chapter = session.show.episodes[0].chapter.id;
   const ask = async answer => {
     await showAction(session, { id: crypto.randomUUID(), action: 'question', chapter, answer });
-    return session.show.questions.at(-1).replies.map(item => item.message).join(' ');
+    const replies = session.show.questions.at(-1).replies;
+    assert.deepEqual(replies.map(item => item.speaker), ['jade']);
+    return replies[0].message;
   };
   assert.match(await ask('제 사주에서 재물운은 어떤가요?'), /정\(丁\).*신\(辛\).*편재/);
   const wealthRole = await ask('제 명식에 편재가 있나요?');
@@ -159,7 +157,7 @@ test('Gemini 오류는 재시도할 수 있고, 개인 원문 대신 주제와 �
       await holdRequest;
     }
     const fixture = prompt.latestIntent
-      ? { replies: [line('jade', '호감은 조용히 인사를 건네는 데서 시작할 수 있어요.'), line('underworld', '상대 반응부터 보고 같은 연락을 연달아 보내진 마.')] }
+      ? { replies: [line('jade', '호감은 조용히 인사를 건네는 데서 시작할 수 있어요. 보낸 뒤에는 상대가 답할 시간을 주세요.')] }
       : episodeFixture(prompt.chapter.number - 1);
     return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(fixture) }] } }] });
   };
@@ -201,6 +199,7 @@ test('Gemini 오류는 재시도할 수 있고, 개인 원문 대신 주제와 �
   unblock();
   const answered = await (await active).json();
   assert.equal(answered.show.questions[0].mode, 'gemini');
+  assert.deepEqual(answered.show.questions[0].replies.map(line => line.speaker), ['jade']);
   assert.equal(requests[2].latestIntent, '선연락과 답장');
   assert.equal((await fetch(path + '/show', body(question))).status, 200);
   assert.equal(requests.length, 3);
@@ -213,16 +212,16 @@ test('Gemini 오류는 재시도할 수 있고, 개인 원문 대신 주제와 �
   assert.equal(advanced.show.episodes[1].mode, 'gemini');
 });
 
-test('Gemini가 반환한 임의 간지와 한 인물로만 된 응답은 폐기한다', async () => {
+test('Gemini가 반환한 임의 간지와 배정된 역할을 벗어난 대사를 폐기한다', async () => {
   const fetcher = fixture => async () => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(fixture) }] } }] });
   const fixture = episodeFixture(0);
   const context = { readingBasis: { dayImage: '가까운 곳을 비추는 등불', chapterSymbol: '빛과 온기' } };
   assert(await generate('episode', context, { key: 'test-key', fetcher: fetcher(fixture) }));
   assert.equal(await generate('episode', context, { key: 'test-key', fetcher: fetcher({
-    ...fixture, replies: [line('jade', '일주는 甲子예요.'), fixture.replies[1]]
+    ...fixture, replies: [line('underworld', '일주는 甲子야.')]
   }) }), null);
   assert.equal(await generate('episode', context, { key: 'test-key', fetcher: fetcher({
-    ...fixture, replies: [fixture.replies[0], line('jade', '두 번째 대사도 제가 말할게요.')]
+    ...fixture, replies: [line('jade', '풀이를 제가 대신 들려드려요.')]
   }) }), null);
   assert.equal(await generate('episode', context, { key: 'test-key', fetcher: fetcher({
     ...fixture, reading: { ...fixture.reading, core: fixture.reading.core.replace(context.readingBasis.dayImage, '겉보기와 다른 성격') }
@@ -251,7 +250,7 @@ test('무료 Gemini는 공통 소재만 사용하고 한도에 도달하면 개�
     return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
       scene: '회의에서 먼저 제안했다가 집에 오면서 무슨 말을 했는지 다시 떠올려 본 날도 있죠.',
       everyday: '사람들 앞에서 한마디 먼저 건네고도 상대 반응을 돌아볼 때가 있어요. 말을 꺼내는 힘과 다른 사람을 살피는 마음이 한 사람 안에서 함께 움직일 수 있어요.',
-      replies: [line('jade', '잠깐 긴장했다면 그만큼 그 자리를 소중히 여겼을지도 몰라요.'), line('underworld', '결과 보고서는 내일까지 미뤄. 오늘 회의는 진작 끝났어.')]
+      replies: [line('underworld', '결과 보고서는 내일까지 미뤄. 오늘 회의는 진작 끝났어.')]
     }) }] } }] });
   };
 
@@ -280,6 +279,7 @@ test('무료 Gemini는 공통 소재만 사용하고 한도에 도달하면 개�
   const second = await create({ birth: { ...demoBirth, birthDate: '1990-06-05' } });
   const [episode] = first.show.episodes;
   assert.equal(episode.mode, 'gemini-story');
+  assert.deepEqual(episode.replies.map(line => line.speaker), ['underworld']);
   assert.equal(episode.publicStoryUnavailable, undefined);
   assert.match(episode.reading.everyday, /상대 반응/);
   assert.equal(second.show.episodes[0].scene, episode.scene);

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { characters, topicGroups, topics } from '../shared/catalog.mjs';
+import { topicGroups, topics } from '../shared/catalog.mjs';
 import { showTopics } from '../server/show-content.mjs';
 
 const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g, '');
@@ -85,9 +85,9 @@ export function ReadingLibrary({ hidden, busy, session, error, onStart, onResume
     setSelected({ ...group.topics.find(topic => topic.id === id), group: group.label });
   }
 
-  function start(host) {
+  function start() {
     details.current.close();
-    onStart(host, selected.id);
+    onStart(selected.id);
   }
 
   return <section className="reading-library" aria-labelledby="library-title" hidden={hidden}>
@@ -105,13 +105,10 @@ export function ReadingLibrary({ hidden, busy, session, error, onStart, onResume
       {session && <button type="button" className="guide-resume" onClick={onResume} disabled={busy}>
         사주 풀이 이어가기 <span aria-hidden="true">· {topics[session.topic].label}</span>
       </button>}
-      <div role="group" aria-label="바로 상담하기" className="guide-picks">
-        {Object.entries(characters).map(([id, host]) => <button key={id} type="button" className="guide-pick" data-host={id}
-          onClick={() => onStart(id)} disabled={busy}>
-          <span aria-hidden="true" className={`portrait ${id}`} />
-          <strong>{host.name}에게 묻기</strong>
-        </button>)}
-      </div>
+      <button type="button" className="guide-pick" onClick={() => onStart()} disabled={busy}>
+        <span aria-hidden="true" className="portrait underworld" />
+        <strong>바로 사주 보기</strong>
+      </button>
     </div>
     {error && <p className="hero-error" role="alert">{error}</p>}
 
@@ -158,14 +155,7 @@ export function ReadingLibrary({ hidden, busy, session, error, onStart, onResume
           <ol className="topic-outline">
             {selected.chapters.map(title => <li key={title}>{title}</li>)}
           </ol>
-          <div className="topic-guides" role="group" aria-label="상담 안내자 선택">
-            <button type="button" className="button button-gold" disabled={busy} onClick={() => start('jade')}>
-              {characters.jade.name}에게 묻기
-            </button>
-            <button type="button" className="button button-glass" disabled={busy} onClick={() => start('underworld')}>
-              {characters.underworld.name}에게 묻기
-            </button>
-          </div>
+          <button type="button" className="button button-gold topic-start" disabled={busy} onClick={start}>이 주제 풀이 받기</button>
         </div>
       </>}
     </dialog>

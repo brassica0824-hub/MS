@@ -5,9 +5,10 @@ export const characters = {
   underworld: { name: '염라대왕', realm: '명계', role: '현실을 짚어주는 선명한 시선' }
 };
 
+export const showSpeakers = { reading: 'underworld', question: 'jade' };
 export const welcomeQuestions = {
   jade: '생년월일과 태어난 시간을 한 줄에 적어 주세요. 그대의 기질과 어떤 운을 살펴볼지 함께 펼쳐 볼게요.',
-  underworld: '생년월일과 태어난 시간을 한 번에 적어 줘. 시간은 몰라도 돼. 일, 돈, 관계 중 무엇부터 볼지도 골라.'
+  underworld: '생년월일과 태어난 시간을 적어. 시간 모르겠으면 날짜만 적어도 돼.'
 };
 
 export const topicGroups = [

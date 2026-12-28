@@ -1,8 +1,8 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@fontsource/noto-serif-kr/500.css';
-import { characters, serviceName, topicGroups, topics, welcomeQuestions, zones } from '../shared/catalog.mjs';
+import { characters, serviceName, showSpeakers, topicGroups, topics, welcomeQuestions, zones } from '../shared/catalog.mjs';
 import { formatBirthEntry, intakeBirth, readBirthEntry, readConcern, readConsultationEntry } from './intake.mjs';
 import { useStageCaptions } from './captions.mjs';
 import { ReadingLibrary } from './reading-library.jsx';
@@ -76,7 +76,6 @@ function Footer({ onGuide }) {
 
 function Home({ session, config, busy, error, canRetry, create, send, act, retryAction, finish }) {
   const [scene, setScene] = useState('welcome');
-  const [host, setHost] = useState('underworld');
   const [initialTopic, setInitialTopic] = useState(null);
   const [round, setRound] = useState(0);
   const [showResult, setShowResult] = useState(false);
@@ -84,9 +83,9 @@ function Home({ session, config, busy, error, canRetry, create, send, act, retry
   const chart = useRef(null);
   const result = useRef(null);
   const captions = useStageCaptions();
+  const host = captions.line?.speaker || showSpeakers.reading;
 
-  function start(person, topic = null) {
-    setHost(person);
+  function start(topic = null) {
     setInitialTopic(topic);
     setRound(old => old + 1);
     setScene('intake');
@@ -115,7 +114,7 @@ function Home({ session, config, busy, error, canRetry, create, send, act, retry
   }
   return <>
     <ReadingLibrary hidden={active} onStart={start} busy={busy} session={session} error={error}
-      onResume={() => { setHost(session.show?.host || 'jade'); setScene('reading'); }} />
+      onResume={() => setScene('reading')} />
     {active && <section className="hero hero-live" ref={stage} data-phase={scene} data-host={host} data-speaking={captions.speaking || undefined}
       data-tone={captions.line?.speaker || host}>
       <div className="hero-art" aria-hidden="true">
@@ -130,8 +129,7 @@ function Home({ session, config, busy, error, canRetry, create, send, act, retry
         <h1 className="sr-only">하늘과 지하에서 읽어주는 나의 운명</h1>
         <section className="caption-scene" aria-label="자막 사주 상담">
           <div className="caption-scene-bar">
-            <span>{characters[host].name} 편</span>
-            {captions.hasNext && <button type="button" className="scene-link" onClick={captions.advance}>다음 대사</button>}
+            <span>{characters[host].name}의 {host === showSpeakers.reading ? '풀이' : '답변'}</span>
             <button type="button" className="scene-link" disabled={busy} onClick={() => { captions.clear(); setScene('welcome'); }}>첫 화면</button>
           </div>
           <ol className="consultation-steps" aria-label="상담 단계">
@@ -139,7 +137,7 @@ function Home({ session, config, busy, error, canRetry, create, send, act, retry
             <li aria-current={scene === 'intake' ? 'step' : undefined}>출생 정보</li>
             <li aria-current={scene === 'reading' ? 'step' : undefined}>사주 풀이</li>
           </ol>
-          {scene === 'intake' && <Intake key={round} speaker={host} initialTopic={initialTopic} config={config} captions={captions}
+          {scene === 'intake' && <Intake key={round} initialTopic={initialTopic} config={config} captions={captions}
             create={async data => {
               const failure = await create(data);
               if (!failure) { captions.clear(); setScene('reading'); }
@@ -164,7 +162,7 @@ function Home({ session, config, busy, error, canRetry, create, send, act, retry
     </dialog>}
     {session?.result && <dialog ref={result} className="scene-dialog result-book" aria-label="상담 결과">
       <Result key={session.show?.run || session.id} session={session}
-        onRestart={() => { result.current?.close(); start(host, session.topic); }} />
+        onRestart={() => { result.current?.close(); start(session.topic); }} />
     </dialog>}
   </>;
 }
@@ -306,7 +304,7 @@ function BirthFields({ value, onChange, busy, failure, partner = false, parsed }
   </div>;
 }
 
-function Intake({ speaker, initialTopic, config, captions, create, busy }) {
+function Intake({ initialTopic, config, captions, create, busy }) {
   const [selected, setSelected] = useState(() => initialTopic && { id: initialTopic, label: topics[initialTopic].label });
   const [birth, setBirth] = useState(birthDefaults);
   const [otherBirth, setOtherBirth] = useState(birthDefaults);
@@ -323,8 +321,8 @@ function Intake({ speaker, initialTopic, config, captions, create, busy }) {
   const birthError = /(?:birthDate|birthTime|calendar|zone)$/.test(failure?.field || '');
 
   useEffect(() => {
-    present([{ speaker, text: welcomeQuestions[speaker] }]);
-  }, [speaker, present]);
+    present({ speaker: showSpeakers.reading, text: welcomeQuestions[showSpeakers.reading] });
+  }, [present]);
 
   function pick(id, label) {
     setSelected(previous => previous?.label === label ? null : { id, label });
@@ -360,7 +358,7 @@ function Intake({ speaker, initialTopic, config, captions, create, busy }) {
     }
     captions.settle();
     const error = await create({
-      topic, concern: typed.concern, speaker, month,
+      topic, concern: typed.concern, speaker: showSpeakers.reading, month,
       consent: true, aiConsent, birth: own.birth, partner: other.birth || null
     });
     setFailure(error || null);
@@ -420,11 +418,10 @@ function Reading({ session, captions, busy, error, send, openChart, showResult }
   const asking = turn?.kind === 'question';
   const present = captions.present;
   useEffect(() => {
-    const lines = session.result && !asking
-      ? [{ speaker: 'jade', text: '오늘 이야기에 책갈피 꽂아 뒀어요.' },
-        { speaker: 'underworld', text: '그래. 내 현실 조언도 접어 넣었다. 나중에 한 줄만 기억해도 돼.' }]
-      : last.replies;
-    present(lines);
+    const speaker = asking ? showSpeakers.question : showSpeakers.reading;
+    const line = session.result && !asking ? { text: '풀이 정리해 뒀어. 필요한 대목부터 다시 펼쳐 봐.' }
+      : last.replies.find(reply => reply.speaker === speaker) || last.replies[0] || last.question;
+    if (line) present({ ...line, speaker });
   }, [session.result, asking, last, present]);
 
   function answer(text) {
@@ -480,18 +477,16 @@ function ShowReading({ session, captions, busy, error, canRetry, act, retryActio
   const episode = episodes.at(-1);
   const chapter = episode?.chapter;
   const question = questions.findLast(item => item.chapter === chapter?.id);
-  const [view, setView] = useState(null);
-  const panel = view?.chapterId === chapter?.id ? view?.panel || 'story' : 'story';
-  const questionPanel = panel === 'question' && question;
-  const isAnswer = Boolean(questionPanel);
+  const [dismissedQuestion, setDismissedQuestion] = useState(null);
+  const questionPanel = question && question.id !== dismissedQuestion ? question : null;
   const [selecting, setSelecting] = useState(false);
   const input = useRef(null);
   const heading = useRef(null);
   const answerRegion = useRef(null);
   const lastChapter = useRef(null);
-  const shownQuestion = useRef(null);
-  const story = useMemo(() => episode && [...episode.replies, episode.followUpQuestion], [episode]);
-  const moving = questionPanel ? question.replies : panel === 'opinions' ? episode?.opinions : story;
+  const speaker = questionPanel ? showSpeakers.question : showSpeakers.reading;
+  const replies = questionPanel?.replies || episode?.replies;
+  const line = replies?.find(reply => reply.speaker === speaker);
   const present = captions.present;
 
   useEffect(() => {
@@ -505,15 +500,8 @@ function ShowReading({ session, captions, busy, error, canRetry, act, retryActio
   }, [chapter]);
 
   useEffect(() => {
-    if (question && shownQuestion.current !== question.id) {
-      shownQuestion.current = question.id;
-      setView({ chapterId: question.chapter, panel: 'question' });
-    }
-  }, [question]);
-
-  useEffect(() => {
-    if (moving) present(moving.map(line => ({ speaker: line.speaker, text: line.message, emotion: line.emotion })), isAnswer);
-  }, [moving, present, isAnswer]);
+    if (line) present({ speaker: line.speaker, text: line.message, emotion: line.emotion });
+  }, [line, present]);
 
   useEffect(() => {
     if (!questionPanel) return;
@@ -523,10 +511,6 @@ function ShowReading({ session, captions, busy, error, canRetry, act, retryActio
 
   function ask(answer) {
     return act('question', { answer });
-  }
-
-  function setPanel(panel) {
-    setView({ chapterId: chapter?.id, panel });
   }
 
   const onLastChapter = chapter && chapter.number === chapter.total;
@@ -544,33 +528,28 @@ function ShowReading({ session, captions, busy, error, canRetry, act, retryActio
         {Array.from({ length: chapter.total }, (_, index) => <span key={index} data-read={index < chapter.number} />)}
       </div>}
       <h2 tabIndex={-1} ref={heading}>{chapter?.title || '첫 이야기를 펼쳐요'}</h2>
-      {episode?.mode === 'gemini-story' && <span className="show-progress-label">Gemini 장면과 대사</span>}
-      {episode?.publicStoryUnavailable && <span className="show-progress-label">Gemini 장면을 불러오지 못해 기본 풀이로 이어가요.</span>}
     </header>
-    {episode && <div className="show-panel" key={questionPanel ? question.id : chapter.id + panel}>
-      {panel === 'story' && <>
+    {episode && <div className="show-panel" key={questionPanel ? 'answer-' + questionPanel.id : 'reading-' + chapter.id}>
+      {!questionPanel && <>
         {chapter.number === 1 && <NatalOverview chart={session.chart} />}
         <SajuReading episode={episode} showScene />
       </>}
-      {panel === 'opinions' && <h3 className="show-subtitle">두 사람의 의견</h3>}
       {questionPanel ? <section className="question-answer" aria-label="질문에 대한 답변" tabIndex={-1} ref={answerRegion}>
-        <SceneDialogue captions={captions} lines={moving} reply={question.answer} asking />
+        <SceneDialogue captions={captions} lines={line ? [line] : []} reply={question.answer} asking />
         {question.suggestions?.length > 0 && <CaptionChoices choices={question.suggestions.map(value => [value, value])} onChoose={ask} busy={busy} />}
-      </section> : <SceneDialogue captions={captions} lines={moving} />}
-      {panel !== 'story' && <button type="button" className="scene-link show-back" onClick={() => setPanel('story')}>듣던 사주 풀이로 돌아가기</button>}
+      </section> : <SceneDialogue captions={captions} lines={line ? [line] : []} />}
+      {questionPanel && <button type="button" className="scene-link show-back" onClick={() => setDismissedQuestion(questionPanel.id)}>듣던 사주 풀이로 돌아가기</button>}
     </div>}
     {(error || (initialError && !episode)) && <div className="show-retry">
-      <p className="caption-error" role="alert">{error || 'Gemini가 첫 이야기를 준비하지 못했어요.'}</p>
+      <p className="caption-error" role="alert">{error || '첫 풀이를 불러오지 못했어요.'}</p>
       {(canRetry || !episode) && <Button variant="glass" disabled={busy} onClick={() => canRetry ? retryAction() : act('next')}>다시 시도</Button>}
     </div>}
-    {busy && <p className="show-pending" role="status">두 사람이 이야기를 준비하고 있어요…</p>}
+    {busy && <p className="show-pending" role="status">내용을 불러오는 중이에요…</p>}
     <div className="show-actions">
       {episode && <Button variant="gold" disabled={busy} onClick={() => onLastChapter ? showResult() : act('next')}>
         {onLastChapter ? '사주 풀이 전체 보기' : '다음 풀이'} <Arrow />
       </Button>}
-      <Button variant="glass" disabled={!episode} onClick={() => input.current?.focus()}>궁금한 게 있어</Button>
-      <Button variant="glass" disabled={!episode || busy} aria-pressed={panel === 'opinions'}
-        onClick={() => setPanel(panel === 'opinions' ? 'story' : 'opinions')}>두 사람의 의견 듣기</Button>
+      <Button variant="glass" disabled={!episode || busy} onClick={() => input.current?.focus()}>옥황상제에게 질문</Button>
       <Button variant="glass" disabled={busy} aria-expanded={selecting} aria-controls="show-topics"
         onClick={() => setSelecting(!selecting)}>다른 주제</Button>
     </div>
@@ -582,7 +561,7 @@ function ShowReading({ session, captions, busy, error, canRetry, act, retryActio
       </div>)}
     </div>}
     <CaptionInput key={chapter?.id || 'waiting'} onAnswer={ask} inputRef={input} submittedQuestion={question}
-      busy={busy || !episode} placeholder={questionPanel ? '이어서 궁금한 점을 물어보세요' : '사주 풀이 중 궁금한 점을 물어보세요'} />
+      busy={busy || !episode} placeholder={questionPanel ? '이어서 궁금한 점을 적어 주세요' : '궁금한 점을 적어 주세요'} />
   </section>;
 }
 
@@ -595,7 +574,7 @@ function Result({ session, onRestart }) {
     ['cover', '첫 장'],
     ...(chapters.length ? chapters.map(episode => [episode.chapter.id, episode.chapter.title, episode])
       : [['traditional', '사주 풀이']]),
-    ['jade', '옥황상제의 관점'], ['underworld', '염라대왕의 조언'], ['chart', '나의 만세력']
+    ['underworld', '염라대왕의 조언'], ['chart', '나의 만세력']
   ];
   const [id, title, episode] = sections[index];
 
@@ -613,8 +592,7 @@ function Result({ session, onRestart }) {
     </header>
     <section key={id} className={`book-page book-${episode ? 'reading' : id}`} ref={page} aria-label={title}>
       {id === 'cover' && <div className="book-cover-copy">
-        <p>{session.result.mode === 'gemini' ? 'Gemini 사주 풀이' : '나의 사주 풀이'}</p>
-        <h3>하늘과 지하가<br />함께 읽은 사주</h3>
+        <h3>염라대왕의 사주 풀이</h3>
         <div className="book-shortcuts">
           <Button variant="gold" onClick={() => turn(1)}>사주 풀이 펼치기 <Arrow /></Button>
           <Button variant="glass" onClick={() => turn(sections.length - 1)}>나의 만세력</Button>
@@ -630,7 +608,7 @@ function Result({ session, onRestart }) {
         <SajuReading episode={episode} />
       </article>}
       {!episode && Object.hasOwn(session.result, id) && <article className="book-excerpt">
-        {(id === 'jade' || id === 'underworld') && <Portrait person={id} />}
+        {id === 'underworld' && <Portrait person={id} />}
         <h3>{title}</h3><p>{session.result[id]}</p>
       </article>}
     </section>

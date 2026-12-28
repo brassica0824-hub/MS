@@ -35,9 +35,6 @@ def width_check(page):
 
 
 def type_answer(page, text):
-    next_line = page.get_by_role('button', name='다음 대사')
-    while next_line.is_visible():
-        next_line.click()
     page.get_by_role('textbox', name='궁금한 점').fill(text)
     page.get_by_role('button', name='질문 보내기', exact=True).click()
 
@@ -46,8 +43,8 @@ def caption(page, text):
     expect(page.locator('.caption-dialogue')).to_contain_text(text)
 
 
-def begin(page, topic, birth, host='옥황상제'):
-    page.get_by_role('button', name=f'{host}에게 묻기').click()
+def begin(page, topic, birth):
+    page.get_by_role('button', name='바로 사주 보기').click()
     intake = page.get_by_role('form', name='한 번에 상담하기')
     intake.get_by_role('button', name=topic, exact=True).click()
     intake.get_by_role('textbox', name='생년월일과 태어난 시각').fill(birth)
@@ -65,8 +62,8 @@ with sync_playwright() as playwright:
     desktop = browser.new_page(viewport={'width': 1440, 'height': 1000}, locale='ko-KR')
     desktop.add_init_script(AUDIO_GUARD)
     desktop.goto(BASE, wait_until='networkidle')
-    expect(desktop.get_by_role('button', name='옥황상제에게 묻기')).to_be_visible()
-    expect(desktop.get_by_role('button', name='염라대왕에게 묻기')).to_be_visible()
+    expect(desktop.get_by_role('button', name='바로 사주 보기')).to_be_visible()
+    expect(desktop.get_by_role('button', name='옥황상제에게 묻기')).to_have_count(0)
     width_check(desktop)
     library = desktop.get_by_role('region', name='상담 주제')
     featured = library.get_by_role('region', name='추천 상담')
@@ -89,7 +86,7 @@ with sync_playwright() as playwright:
     library.get_by_role('button', name='재물운').click()
     detail = desktop.get_by_role('dialog', name='재물운')
     expect(detail.get_by_text('소비 성향')).to_be_visible()
-    detail.get_by_role('button', name='염라대왕에게 묻기').click()
+    detail.get_by_role('button', name='이 주제 풀이 받기').click()
     expect(desktop.get_by_role('list', name='상담 단계').get_by_text('출생 정보')).to_have_attribute('aria-current', 'step')
     chosen_intake = desktop.get_by_role('form', name='한 번에 상담하기')
     expect(chosen_intake.locator('.intake-heading')).to_contain_text('재물운')
@@ -99,7 +96,7 @@ with sync_playwright() as playwright:
     expect(topic_choices).to_have_attribute('aria-pressed', 'true')
     desktop.get_by_role('button', name='첫 화면').click()
     expect(desktop.get_by_role('button', name='예시 상담 체험')).to_have_count(0)
-    desktop.get_by_role('button', name='옥황상제에게 묻기').click()
+    desktop.get_by_role('button', name='바로 사주 보기').click()
     expect(desktop.get_by_role('button', name='종합 사주', exact=True)).to_have_attribute('aria-pressed', 'true')
     desktop.get_by_role('textbox', name='생년월일과 태어난 시각').fill('1995.05.16  14시30분')
     desktop.get_by_role('button', name='사주 풀이 시작하기').click()
@@ -123,13 +120,8 @@ with sync_playwright() as playwright:
     expect(mobile.get_by_role('button', name='만세력만 보기')).to_have_count(0)
     expect(mobile.get_by_role('button', name='서비스 이용 안내')).to_be_visible()
     shot(mobile, 'consultation-catalog-mobile')
-    mobile.get_by_role('button', name='옥황상제에게 묻기').click()
-    caption(mobile, '그대의 기질과 어떤 운')
-    expect(mobile.locator('.hero')).to_have_attribute('data-speaking', 'jade')
-    assert mobile.locator('.mouth-jade').evaluate('(mouth) => getComputedStyle(mouth, "::before").animationName') == 'speak-mouth'
-    mobile.get_by_role('button', name='첫 화면').click()
-    mobile.get_by_role('button', name='염라대왕에게 묻기').click()
-    caption(mobile, '시간은 몰라도 돼')
+    mobile.get_by_role('button', name='바로 사주 보기').click()
+    caption(mobile, '시간 모르겠으면 날짜만')
     expect(mobile.locator('.hero')).to_have_attribute('data-speaking', 'underworld')
     assert mobile.locator('.mouth-underworld').evaluate('(mouth) => getComputedStyle(mouth, "::before").animationName') == 'speak-mouth'
     intake = mobile.get_by_role('form', name='한 번에 상담하기')
@@ -152,24 +144,20 @@ with sync_playwright() as playwright:
     expect(mobile.get_by_role('region', name='사주 풀이')).to_contain_text('정미(丁未)')
     expect(mobile.get_by_label('사주 네 기둥')).to_contain_text('辛巳')
     expect(mobile.get_by_label('사주 네 기둥')).to_contain_text('丁未')
-    caption(mobile, '마음이 가면 문장부호')
-    expect(mobile.locator('.caption-line strong')).to_have_count(3)
-    caption(mobile, '여기서 더 궁금한 거 있어?')
+    caption(mobile, '그냥 같이 커피 마시자고 해.')
+    expect(mobile.locator('.caption-line strong')).to_have_text(['염라대왕'])
+    expect(mobile.get_by_role('button', name='두 사람의 의견 듣기')).to_have_count(0)
     assert mobile.url == BASE
     shot(mobile, 'talkshow-love-mobile')
 
-    mobile.get_by_role('button', name='두 사람의 의견 듣기').click()
-    expect(mobile.get_by_role('heading', name='두 사람의 의견')).to_be_visible()
-    caption(mobile, '호감 표현')
-    mobile.get_by_role('button', name='듣던 사주 풀이로 돌아가기').click()
-    expect(mobile.get_by_role('heading', name='연애 스타일')).to_be_visible()
-
-    mobile.get_by_role('button', name='궁금한 게 있어').click()
+    mobile.get_by_role('button', name='옥황상제에게 질문').click()
     expect(mobile.get_by_role('textbox', name='궁금한 점')).to_be_focused()
     type_answer(mobile, '제가 먼저 선톡해도 될까요?')
     answer = mobile.get_by_role('region', name='질문에 대한 답변')
     expect(answer).to_contain_text('답을 재촉하지 않는')
     expect(answer).to_be_focused()
+    expect(answer.locator('.caption-line strong')).to_have_text(['옥황상제'])
+    expect(mobile.locator('.hero')).to_have_attribute('data-host', 'jade')
     type_answer(mobile, '답장이 없으면 어떡하죠?')
     expect(answer).to_contain_text('답장이 없을 때')
     expect(answer).to_contain_text('답장이 없으면 어떡하죠?')
@@ -180,6 +168,7 @@ with sync_playwright() as playwright:
     mobile.get_by_role('button', name='듣던 사주 풀이로 돌아가기').click()
     expect(mobile.locator('.caption-reply')).to_have_count(0)
     chapter(mobile, '연애 스타일', 1, 4)
+    expect(mobile.locator('.caption-line strong')).to_have_text(['염라대왕'])
     for position, name in enumerate(['썸·인연', '잘 맞는 유형', '조언'], 2):
         mobile.get_by_role('button', name='다음 풀이').click()
         chapter(mobile, name, position, 4)
@@ -201,7 +190,7 @@ with sync_playwright() as playwright:
 
     mobile.set_viewport_size({'width': 320, 'height': 640})
     mobile.goto(BASE)
-    begin(mobile, '재물운', '950516', '염라대왕')
+    begin(mobile, '재물운', '950516')
     chapter(mobile, '소비 성향', 1, 3)
     expect(mobile.locator('.show-scenario')).to_contain_text('장바구니')
     expect(mobile.get_by_role('region', name='사주 풀이')).to_contain_text('편재(偏財)')
@@ -225,7 +214,7 @@ with sync_playwright() as playwright:
     assert not missing, missing
 
     desktop.goto(BASE)
-    desktop.get_by_role('button', name='옥황상제에게 묻기').click()
+    desktop.get_by_role('button', name='바로 사주 보기').click()
     own_birth = desktop.get_by_role('group', name='내 사연과 출생 정보')
     own_birth.get_by_role('textbox', name='생년월일과 태어난 시각').fill('궁합\n2024년 11월 3일 오전 한 시 반')
     own_birth.get_by_text('출생 지역 ·', exact=False).click()
@@ -246,4 +235,4 @@ with sync_playwright() as playwright:
     assert desktop.evaluate('window.audioRequests') == 0
     assert mobile.evaluate('window.audioRequests') == 0
     browser.close()
-    print('Verified chapter-only progression, contextual questions, resume, topic changes, normalized birth input, chart, both hosts, and no audio or microphone use.')
+    print('Verified chapter-only progression, contextual questions, resume, topic changes, normalized birth input, chart, single speaker per panel, and no audio or microphone use.')
