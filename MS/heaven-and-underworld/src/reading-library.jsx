@@ -3,6 +3,16 @@ import { topicGroups, topics } from '../shared/catalog.mjs';
 import { showTopics } from '../server/show-content.mjs';
 
 const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g, '');
+const openingPoem = [
+  '오늘도 괜찮다는 말이 먼저 나왔지.',
+  '그 말은 종일 네 주머니에서 닳았다.',
+  '집에 와 젖은 소매를 걷어 올리거라.',
+  '물 한 잔에도 돌아올 자리는 있으니.',
+  '겨우 건넌 하루를 가볍게 여기지 마라.',
+  '버틴 날에는 버틴 만큼의 빛이 남는다.',
+  '내일의 짐은 문밖에 잠시 내려두고,',
+  '오늘의 너를 먼저 들여보내거라.'
+];
 const groups = topicGroups.map(group => ({
   ...group,
   topics: group.topics.map(topic => {
@@ -11,26 +21,47 @@ const groups = topicGroups.map(group => ({
   })
 }));
 
-function TopicArt({ topic, className, showHosts = false, lazy = false }) {
+function TopicArt({ topic, className, showHosts = false, lazy = false, onLoad }) {
   return <img className={`topic-art ${className}`} alt="" decoding="async"
     src={showHosts ? '/characters/hero.webp' : `/characters/topics/${topic}.webp`}
     width={showHosts ? 1536 : 512} height={showHosts ? 1024 : 336}
-    data-portrait={showHosts || undefined} loading={lazy ? 'lazy' : undefined} />;
+    data-portrait={showHosts || undefined} loading={lazy ? 'lazy' : undefined} onLoad={onLoad} />;
 }
 
-function FeaturedReading({ busy, onStart }) {
-  return <section className="featured-reading story-cover" aria-labelledby="featured-title">
-    <TopicArt className="featured-art" showHosts />
+function FeaturedReading({ busy, playPoem, onStart }) {
+  const [artLoaded, setArtLoaded] = useState(false);
+  const cover = useRef(null);
+
+  function openBirth() {
+    onStart('life', 'birth');
+  }
+
+  function finishPoem(event) {
+    if (event.animationName !== 'story-poem-last' || document.hidden || busy) return;
+    const frame = cover.current.getBoundingClientRect();
+    const visibleHeight = Math.min(frame.bottom, window.innerHeight) - Math.max(frame.top, 0);
+    const focused = document.activeElement;
+    if (visibleHeight < Math.min(frame.height, window.innerHeight) * .68) return;
+    if (focused !== document.body && !cover.current.contains(focused)) return;
+    openBirth();
+  }
+
+  return <section className="featured-reading story-cover" ref={cover} aria-labelledby="featured-title"
+    data-art-loaded={artLoaded || undefined} data-poem-playing={playPoem || undefined}>
+    <TopicArt className="featured-art" showHosts onLoad={() => setArtLoaded(true)} />
     <div className="featured-copy">
-      <h1 id="featured-title">너에 사주를<br />파헤져 주마</h1>
-      <button type="button" className="button featured-action" disabled={busy} onClick={() => onStart('life')}>
-        내 사주 보기 <span aria-hidden="true">→</span>
+      <h1 className="sr-only" id="featured-title">너에 사주를 파헤져 주마</h1>
+      <section className="story-poem" aria-label="하루를 마치는 시" onAnimationEnd={finishPoem}>
+        {openingPoem.map(line => <p key={line}>{line}</p>)}
+      </section>
+      <button type="button" className="button featured-action" disabled={busy} onClick={openBirth}>
+        사주 입력하기 <span aria-hidden="true">→</span>
       </button>
     </div>
   </section>;
 }
 
-export function ReadingLibrary({ hidden, busy, session, error, onStart, onResume }) {
+export function ReadingLibrary({ hidden, busy, session, error, playPoem, onStart, onResume }) {
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(null);
@@ -62,7 +93,7 @@ export function ReadingLibrary({ hidden, busy, session, error, onStart, onResume
   }
 
   return <section className="reading-library" aria-labelledby="library-title" hidden={hidden}>
-    <FeaturedReading busy={busy} onStart={onStart} />
+    <FeaturedReading busy={busy} playPoem={playPoem && !hidden && !selected && !session} onStart={onStart} />
 
     {session && <div className="guide-strip">
       <button type="button" className="guide-resume" onClick={onResume} disabled={busy}>

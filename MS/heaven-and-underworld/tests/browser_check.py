@@ -44,9 +44,7 @@ def caption(page, text):
 
 
 def start(page):
-    page.get_by_role('button', name='내 사주 보기').click()
-    expect(page.get_by_role('heading', name='왔느냐. 네 사주, 한 장씩 열어보자.')).to_be_focused()
-    page.get_by_role('button', name='출생 정보 입력').click()
+    page.get_by_role('button', name='사주 입력하기').click()
     return page.get_by_role('form', name='출생 정보')
 
 
@@ -66,7 +64,23 @@ def chapter(page, title, position, total):
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path='/usr/bin/chromium')
-    desktop = browser.new_page(viewport={'width': 1440, 'height': 1000}, locale='ko-KR')
+    intro = browser.new_page(viewport={'width': 320, 'height': 640}, reduced_motion='no-preference', locale='ko-KR')
+    intro.goto(BASE)
+    poem = intro.get_by_role('region', name='하루를 마치는 시').locator('p')
+    expect(poem).to_have_count(8)
+    delays = poem.evaluate_all("(lines) => lines.map(line => parseFloat(getComputedStyle(line).animationDelay))")
+    assert len(set(delays)) == 8 and delays == sorted(delays)
+    expect(intro.get_by_role('form', name='출생 정보')).to_have_count(0)
+    expect(intro.locator('.story-cover .featured-art')).to_have_css('animation-name', 'story-cover-pullback')
+    width_check(intro)
+    expect(intro.get_by_role('form', name='출생 정보')).to_be_visible(timeout=14000)
+    expect(intro.get_by_role('heading', name='언제 태어났느냐?')).to_be_focused()
+    expect(intro.locator('.story-scene-art .portrait')).to_have_css('animation-name', 'story-art-defocus')
+    intro.get_by_role('button', name='뒤로').click()
+    expect(poem.last).to_have_css('animation-name', 'none')
+    intro.close()
+
+    desktop = browser.new_page(viewport={'width': 1440, 'height': 1000}, reduced_motion='reduce', locale='ko-KR')
     desktop.add_init_script(AUDIO_GUARD)
     desktop.goto(BASE, wait_until='networkidle')
     expect(desktop).to_have_title('GOD生 살롱')
@@ -83,9 +97,10 @@ with sync_playwright() as playwright:
         expect(picture).to_have_js_property('naturalWidth', 512)
     desktop.get_by_role('link', name='갓생살롱 홈').click()
     featured = library.locator('.story-cover')
-    expect(featured.get_by_role('heading')).to_have_text('너에 사주를파헤져 주마')
+    expect(featured.get_by_role('heading')).to_have_text('너에 사주를 파헤져 주마')
     expect(featured.get_by_role('button')).to_have_count(1)
-    expect(featured.get_by_role('button', name='내 사주 보기')).to_be_in_viewport()
+    expect(featured.get_by_role('button', name='사주 입력하기')).to_be_in_viewport()
+    expect(featured.locator('.story-poem p').last).to_have_css('animation-name', 'none')
     love_cover = library.get_by_role('button', name='애정운', exact=True).locator('.topic-card-art').get_attribute('src')
     library.get_by_role('button', name='애정운', exact=True).click()
     love_detail = desktop.get_by_role('dialog', name='애정운')
@@ -125,7 +140,7 @@ with sync_playwright() as playwright:
     shot(desktop, 'saju-overview-desktop')
 
     mobile = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True,
-                              device_scale_factor=1, reduced_motion='no-preference', locale='ko-KR')
+                              device_scale_factor=1, reduced_motion='reduce', locale='ko-KR')
     mobile.add_init_script(AUDIO_GUARD)
     errors, missing = [], []
     mobile.on('pageerror', lambda error: errors.append(str(error)))
@@ -136,7 +151,7 @@ with sync_playwright() as playwright:
     expect(mobile.get_by_role('button', name='만세력만 보기')).to_have_count(0)
     expect(mobile.get_by_role('button', name='서비스 이용 안내')).to_be_visible()
     shot(mobile, 'consultation-catalog-mobile')
-    expect(mobile.get_by_role('button', name='내 사주 보기')).to_be_in_viewport()
+    expect(mobile.get_by_role('button', name='사주 입력하기')).to_be_in_viewport()
     mobile.screenshot(path=OUT / 'story-cover-mobile.png', animations='disabled')
     intake = start(mobile)
     entry = intake.get_by_role('textbox', name='생년월일')
@@ -187,7 +202,7 @@ with sync_playwright() as playwright:
     expect(answer).to_contain_text('답장이 없으면 어떡하죠?')
     type_answer(mobile, '왜요?')
     expect(answer).to_contain_text('확인된 사실')
-    expect(mobile.locator('.caption-reply')).to_contain_text('왜요?')
+    expect(answer.locator('.caption-reply')).to_contain_text('왜요?')
     shot(mobile, 'talkshow-question-mobile')
     mobile.get_by_role('button', name='듣던 사주 풀이로 돌아가기').click()
     expect(answer).to_have_count(0)
@@ -214,7 +229,7 @@ with sync_playwright() as playwright:
 
     mobile.set_viewport_size({'width': 320, 'height': 640})
     mobile.goto(BASE)
-    expect(mobile.get_by_role('button', name='내 사주 보기')).to_be_in_viewport()
+    expect(mobile.get_by_role('button', name='사주 입력하기')).to_be_in_viewport()
     begin(mobile, 'wealth', '950516')
     chapter(mobile, '소비 성향', 1, 3)
     expect(mobile.locator('.show-scenario')).to_contain_text('장바구니')

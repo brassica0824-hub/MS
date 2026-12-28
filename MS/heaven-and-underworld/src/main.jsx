@@ -52,6 +52,23 @@ function motionBehavior() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
 }
 
+function useStoryReveal(container, scene) {
+  useEffect(() => {
+    if (!container.current || motionBehavior() === 'instant' || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.setAttribute('data-story-entered', '');
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: .12 });
+    for (const panel of container.current.querySelectorAll('[data-story-reveal]')) {
+      if (!panel.hasAttribute('data-story-entered')) observer.observe(panel);
+    }
+    return () => observer.disconnect();
+  }, [container, scene]);
+}
+
 function Button({ children, variant = 'primary', className = '', ...props }) {
   return <button type="button" className={`button button-${variant} ${className}`} {...props}>{children}</button>;
 }
@@ -76,7 +93,7 @@ function Footer({ onGuide }) {
   </footer>;
 }
 
-function Home({ session, config, busy, error, canRetry, create, send, act, retryAction, finish }) {
+function Home({ session, config, busy, error, canRetry, create, send, act, retryAction, finish, playPoem }) {
   const [scene, setScene] = useState('welcome');
   const [intake, setIntake] = useState(null);
   const [birth, setBirth] = useState(birthDefaults);
@@ -88,8 +105,8 @@ function Home({ session, config, busy, error, canRetry, create, send, act, retry
   const captions = useStageCaptions();
   const host = captions.line?.speaker || showSpeakers.reading;
 
-  function start(topic) {
-    setIntake(topic);
+  function start(topic, initialStep = 'greeting') {
+    setIntake({ topic, initialStep });
     setRound(old => old + 1);
     setScene('intake');
     captions.clear();
@@ -126,9 +143,10 @@ function Home({ session, config, busy, error, canRetry, create, send, act, retry
   }
 
   return <>
-    <ReadingLibrary hidden={active} onStart={start} busy={busy} session={session} error={error} onResume={() => setScene('reading')} />
+    <ReadingLibrary hidden={active} onStart={start} busy={busy} session={session} error={error} playPoem={playPoem && round === 0}
+      onResume={() => setScene('reading')} />
     {scene === 'intake' && <div className="story-stage" ref={stage}>
-      <Intake key={round} initialTopic={intake} birth={birth} onBirthChange={setBirth} config={config}
+      <Intake key={round} initialTopic={intake.topic} initialStep={intake.initialStep} birth={birth} onBirthChange={setBirth} config={config}
         create={startReading} busy={busy} onExit={() => setScene('welcome')} />
     </div>}
     {scene === 'reading' && session && <section className="hero hero-live story-stage story-result" ref={stage}
@@ -212,7 +230,7 @@ function CaptionChoices({ choices, onChoose, busy, selected }) {
 
 function SceneDialogue({ captions, lines, reply, asking = false }) {
   const visible = lines || captions.visible;
-  return <div className="caption-dialogue">
+  return <div className="caption-dialogue" data-story-reveal>
     {reply && <p className="caption-reply"><strong>{asking ? '내 질문' : '내 답변'}</strong>{reply}</p>}
     <div className="caption-lines" aria-live="polite" aria-atomic={asking}>
       {visible.map((line, index) => <div key={index} className="caption-line" data-person={line.speaker}
@@ -314,8 +332,8 @@ function BirthFields({ value, onChange, busy, failure, partner = false }) {
   </fieldset>;
 }
 
-function Intake({ initialTopic, birth, onBirthChange, config, create, busy, onExit }) {
-  const [step, setStep] = useState('greeting');
+function Intake({ initialTopic, initialStep, birth, onBirthChange, config, create, busy, onExit }) {
+  const [step, setStep] = useState(initialStep);
   const [topic, setTopic] = useState(initialTopic);
   const [partner, setPartner] = useState(birthDefaults);
   const [partnerConsent, setPartnerConsent] = useState(false);
@@ -324,7 +342,7 @@ function Intake({ initialTopic, birth, onBirthChange, config, create, busy, onEx
   const [question, setQuestion] = useState('');
   const [failure, setFailure] = useState(null);
   const heading = useRef(null);
-  const previousStep = { greeting: null, birth: 'greeting', question: 'birth' }[step];
+  const previousStep = { greeting: null, birth: initialStep === 'greeting' ? 'greeting' : null, question: 'birth' }[step];
   const host = step === 'question' ? showSpeakers.question : showSpeakers.reading;
   const showPartner = topic === 'compatibility' && partnerConsent;
   const partnerError = failure?.field?.startsWith('partner.');
@@ -369,7 +387,12 @@ function Intake({ initialTopic, birth, onBirthChange, config, create, busy, onEx
   }
 
   return <section className="story-scene" data-step={step} data-host={host} key={step}>
-    <div className="story-scene-art" aria-hidden="true"><Portrait person={host} pose="bust" /></div>
+    <div className="story-scene-art" aria-hidden="true">
+      {step === 'birth' ? <Portrait person={host} pose="bust" /> : <div className="story-figure">
+        <Portrait person={host} />
+        <Portrait person={host} emotion="smile" className="story-expression" />
+      </div>}
+    </div>
     <div className="story-scene-top">
       <button type="button" className="story-return" disabled={busy} onClick={() => {
         if (previousStep) { setFailure(null); setStep(previousStep); }
@@ -378,7 +401,7 @@ function Intake({ initialTopic, birth, onBirthChange, config, create, busy, onEx
       <span>{characters[host].name}</span>
     </div>
     {step === 'greeting' ? <div className="story-scene-content story-greeting">
-      <h1 ref={heading} tabIndex={-1}>왔느냐.<br />네 사주, 한 장씩 열어보자.</h1>
+      <h1 ref={heading} tabIndex={-1}><span className="story-line">왔느냐.</span><br />{' '}<span className="story-line">네 사주, 한 장씩 열어보자.</span></h1>
       <Button variant="gold" onClick={() => setStep('birth')}>출생 정보 입력 <Arrow /></Button>
     </div> : <form className="story-scene-content story-form" aria-label={step === 'birth' ? '출생 정보' : '풀이 전에 물어보기'}
       noValidate onSubmit={submit}>
@@ -405,7 +428,7 @@ function Intake({ initialTopic, birth, onBirthChange, config, create, busy, onEx
           {showPartner && <BirthFields value={partner} onChange={next => editBirth(next, true)} busy={busy} partner
             failure={birthError && partnerError ? failure : null} />}
         </> : <>
-          <h1 ref={heading} tabIndex={-1}>마음에 걸리는 게 있소?</h1>
+          <h1 ref={heading} tabIndex={-1}><span className="story-line">마음에 걸리는 게 있소?</span></h1>
           <label className="story-field">옥황상제에게 물어보기 (선택)
             <textarea value={question} maxLength={200} rows={3} onChange={event => setQuestion(event.target.value)} />
           </label>
@@ -455,7 +478,7 @@ function Reading({ session, captions, busy, error, send, openChart, showResult }
 
 function SajuReading({ episode }) {
   const reading = episode.reading;
-  return <section className="saju-reading" aria-label="사주 풀이">
+  return <section className="saju-reading" aria-label="사주 풀이" data-story-reveal>
     <div>
       <h3>염라대왕의 풀이</h3>
       {episode.fact && <p className="saju-fact">{episode.fact}</p>}
@@ -483,7 +506,7 @@ function NatalOverview({ chart }) {
 }
 
 function ComicOpening({ episode }) {
-  return <div className="comic-opening">
+  return <div className="comic-opening" data-story-reveal>
     <div className="comic-art" aria-hidden="true"><Portrait person={showSpeakers.reading} pose="bust" /></div>
     <p className="show-scenario">{episode.scene}</p>
   </div>;
@@ -515,12 +538,15 @@ function ShowReading({ session, captions, busy, error, canRetry, act, retryActio
   const [selecting, setSelecting] = useState(false);
   const input = useRef(null);
   const heading = useRef(null);
+  const panel = useRef(null);
   const answerRegion = useRef(null);
   const lastChapter = useRef(null);
   const speaker = questionPanel ? showSpeakers.question : showSpeakers.reading;
   const replies = questionPanel?.replies || episode?.replies;
   const line = replies?.find(reply => reply.speaker === speaker);
   const present = captions.present;
+  const panelKey = questionPanel ? 'answer-' + questionPanel.id : 'reading-' + chapter?.id;
+  useStoryReveal(panel, panelKey);
 
   useEffect(() => {
     if (!chapter) return;
@@ -562,7 +588,7 @@ function ShowReading({ session, captions, busy, error, canRetry, act, retryActio
       </div>}
       <h2 tabIndex={-1} ref={heading}>{chapter?.title || '첫 이야기를 펼쳐요'}</h2>
     </header>
-    {episode && <div className="show-panel" key={questionPanel ? 'answer-' + questionPanel.id : 'reading-' + chapter.id}>
+    {episode && <div className="show-panel" ref={panel} key={panelKey}>
       {!questionPanel && <>
         <ComicOpening episode={episode} />
         {chapter.number === 1 && <details className="comic-chart">
@@ -616,6 +642,7 @@ function Result({ session, onRestart }) {
       : [['traditional', '사주 풀이']]),
     ['underworld', '염라대왕의 조언'], ['chart', '나의 만세력']
   ];
+  useStoryReveal(book, session.result);
 
   function jump(id) {
     setShowContents(false);
@@ -793,7 +820,7 @@ function App() {
     <a href="#content" className="skip-link" onClick={event => { event.preventDefault(); main.current?.focus(); }}>본문 바로가기</a>
     <Header onHome={goHome} />
     <main id="content" className="shell main" ref={main} tabIndex={-1}>
-      <Home key={homeVisit} session={session} config={config} create={create} send={send} act={act}
+      <Home key={homeVisit} playPoem={homeVisit === 0} session={session} config={config} create={create} send={send} act={act}
         retryAction={retryAction} finish={finish} busy={busy} error={error?.message} canRetry={Boolean(pendingShow.current)} />
     </main>
     <Footer onGuide={openGuide} />
