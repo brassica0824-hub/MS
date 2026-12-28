@@ -2,17 +2,16 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@fontsource/noto-serif-kr/500.css';
-import { characters, serviceName, showSpeakers, topicGroups, topics, welcomeQuestions, zones } from '../shared/catalog.mjs';
-import { formatBirthEntry, intakeBirth, readBirthEntry, readConcern, readConsultationEntry } from './intake.mjs';
+import { characters, serviceName, showSpeakers, topicGroups, topics, zones } from '../shared/catalog.mjs';
+import { intakeBirth, readBirthEntry } from './intake.mjs';
 import { useStageCaptions } from './captions.mjs';
 import { ReadingLibrary } from './reading-library.jsx';
 import './styles.css';
+import './story.css';
 
 const activeKey = 'heaven-underworld.active.v1';
 const isFirebaseBuild = import.meta.env.MODE === 'firebase';
 const monthNames = Array.from({ length: 12 }, (_, index) => index + 1);
-const quickTopics = ['life', 'wealth', 'work', 'love', 'people', 'health', 'study', 'movement']
-  .map(id => [topics[id].label, id]);
 async function request(path, options) {
   if (isFirebaseBuild) {
     const { hostingRequest } = await import('./firebase-demo.mjs');
@@ -21,7 +20,7 @@ async function request(path, options) {
   const res = await fetch(path, {
     method: options?.method || (options ? 'POST' : 'GET'),
     ...(options?.data ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(options.data) } : {}),
-    signal: AbortSignal.timeout(25000)
+    signal: AbortSignal.timeout(path === '/api/sessions' && options?.data?.openingQuestion ? 45000 : 25000)
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.message || '연결을 확인한 뒤 다시 시도해 주세요.'), data, { status: res.status });
@@ -89,8 +88,8 @@ function Home({ session, config, busy, error, canRetry, create, send, act, retry
   const captions = useStageCaptions();
   const host = captions.line?.speaker || showSpeakers.reading;
 
-  function start(topic, failure = null) {
-    setIntake({ topic, failure });
+  function start(topic) {
+    setIntake(topic);
     setRound(old => old + 1);
     setScene('intake');
     captions.clear();
@@ -127,39 +126,22 @@ function Home({ session, config, busy, error, canRetry, create, send, act, retry
   }
 
   return <>
-    <ReadingLibrary hidden={active} onStart={start} busy={busy} session={session} error={error} birth={birth} onBirthChange={setBirth}
-      onQuickStart={(topic, birth) => startReading({ topic, birth, consent: true, aiConsent: false, speaker: showSpeakers.reading })}
-      onResume={() => setScene('reading')} />
-    {active && <section className="hero hero-live" ref={stage} data-phase={scene} data-host={host} data-speaking={captions.speaking || undefined}
-      data-tone={captions.line?.speaker || host}>
-      <div className="hero-art" aria-hidden="true">
-        <div className="hero-plane">
-          <img src="/characters/hero.webp" alt="" width="1536" height="1024" fetchPriority="high" />
-          <span className="stage-mouth mouth-jade" />
-          <span className="stage-mouth mouth-underworld" />
-        </div>
-      </div>
-      <div className="hero-scrim" aria-hidden="true" />
+    <ReadingLibrary hidden={active} onStart={start} busy={busy} session={session} error={error} onResume={() => setScene('reading')} />
+    {scene === 'intake' && <div className="story-stage" ref={stage}>
+      <Intake key={round} initialTopic={intake} birth={birth} onBirthChange={setBirth} config={config}
+        create={startReading} busy={busy} onExit={() => setScene('welcome')} />
+    </div>}
+    {scene === 'reading' && session && <section className="hero hero-live story-stage story-result" ref={stage}
+      data-phase="reading" data-host={host} aria-label="사주 상담">
       <div className="hero-copy">
-        <h1 className="sr-only">하늘과 지하에서 읽어주는 나의 운명</h1>
-        <section className="caption-scene" aria-label="자막 사주 상담">
-          <div className="caption-scene-bar">
-            <span>{characters[host].name}의 {host === showSpeakers.reading ? '풀이' : '답변'}</span>
-            <button type="button" className="scene-link" disabled={busy} onClick={() => { captions.clear(); setScene('welcome'); }}>첫 화면</button>
-          </div>
-          <ol className="consultation-steps" aria-label="상담 단계">
-            <li>주제 선택</li>
-            <li aria-current={scene === 'intake' ? 'step' : undefined}>출생 정보</li>
-            <li aria-current={scene === 'reading' ? 'step' : undefined}>사주 풀이</li>
-          </ol>
-          {scene === 'intake' && <Intake key={round} initialTopic={intake.topic} initialFailure={intake.failure}
-            birth={birth} onBirthChange={setBirth} config={config} captions={captions} create={startReading} busy={busy} />}
-          {scene === 'reading' && session && (session.show
-            ? <ShowReading session={session} captions={captions} busy={busy} error={error} canRetry={canRetry}
-              act={act} retryAction={retryAction} openChart={() => open(chart)} showResult={openResult} />
-            : <Reading session={session} captions={captions} busy={busy} error={error} send={send}
-              openChart={() => open(chart)} showResult={openResult} />)}
-        </section>
+        <button type="button" className="story-return" disabled={busy} onClick={() => { captions.clear(); setScene('welcome'); }}>
+          <Arrow direction="left" /> 첫 화면
+        </button>
+        {session.show
+          ? <ShowReading session={session} captions={captions} busy={busy} error={error} canRetry={canRetry}
+            act={act} retryAction={retryAction} openChart={() => open(chart)} showResult={openResult} />
+          : <Reading session={session} captions={captions} busy={busy} error={error} send={send}
+            openChart={() => open(chart)} showResult={openResult} />}
       </div>
     </section>}
     {session && <dialog ref={chart} className="scene-dialog" aria-labelledby="scene-chart-title">
@@ -228,10 +210,6 @@ function CaptionChoices({ choices, onChoose, busy, selected }) {
     <button type="button" key={label} disabled={busy} aria-pressed={selected === undefined ? undefined : selected === label} onClick={() => onChoose(value, label)}>{label}</button>)}</div>;
 }
 
-function calendarChoicesName({ calendar, leap }) {
-  return calendar === 'solar' ? '양력' : leap ? '음력 윤달' : '음력';
-}
-
 function SceneDialogue({ captions, lines, reply, asking = false }) {
   const visible = lines || captions.visible;
   return <div className="caption-dialogue">
@@ -246,12 +224,26 @@ function SceneDialogue({ captions, lines, reply, asking = false }) {
   </div>;
 }
 
-const birthDefaults = { text: '', calendar: 'solar', leap: false, zone: 'Asia/Seoul', ambiguity: '' };
+const birthDefaults = { date: '', time: '', timeUnknown: false, calendar: 'solar', leap: false, zone: 'Asia/Seoul', ambiguity: '' };
 
-function BirthFields({ value, onChange, busy, failure, partner = false, parsed }) {
-  const date = partner ? readBirthEntry(value.text) : parsed?.birth;
+function birthInput(value) {
+  const date = readBirthEntry(value.date);
+  if (!date) return { error: { field: 'birthDate', message: '생년월일을 0000.00.00 형식으로 적어 주세요.' } };
+  const calendar = date.calendar || value;
+  const [year, month, day] = date.date.split('-').map(Number);
+  if (calendar.calendar === 'solar' && new Date(Date.UTC(year, month - 1, day)).getUTCDate() !== day) {
+    return { error: { field: 'birthDate', message: '실제 달력에 있는 날짜를 입력해 주세요.' } };
+  }
+  const time = value.time.trim();
+  const unknown = value.timeUnknown || value.ambiguity === 'unknown';
+  const entry = unknown || !time ? date : readBirthEntry(`${date.date} ${time}`);
+  if (!entry) return { error: { field: 'birthTime', message: '태어난 시각은 00.00 형식으로 적어 주세요.' } };
+  return intakeBirth({ ...value, ...calendar, ambiguity: unknown ? 'unknown' : value.ambiguity }, entry);
+}
+
+function BirthFields({ value, onChange, busy, failure, partner = false }) {
   const options = useRef(null);
-  const inputId = useId();
+  const errorId = useId();
   const zoneLabel = zones.find(([id]) => id === value.zone)?.[1];
   const ambiguous = failure?.code === 'AMBIGUOUS_TIME';
 
@@ -263,163 +255,172 @@ function BirthFields({ value, onChange, busy, failure, partner = false, parsed }
     onChange({ ...value, ambiguity: '', ...fields });
   }
 
-  function edit(text) {
-    const entry = partner ? readBirthEntry(text) : readConsultationEntry(text)?.birth;
-    change({ text, ...entry?.calendar });
+  function blurDate() {
+    const entry = readBirthEntry(value.date);
+    if (entry) onChange({
+      ...value, ...entry.calendar, date: entry.date.replaceAll('-', '.'),
+      time: entry.time ? entry.time.replace(':', '.') : value.time
+    });
   }
 
-  function normalize() {
-    if (!date || parsed?.concern) return;
-    const text = formatBirthEntry(date);
-    if (text !== value.text) onChange({ ...value, text });
+  function blurTime() {
+    const entry = readBirthEntry(`2000.01.01 ${value.time.trim()}`);
+    if (entry?.time) onChange({ ...value, time: entry.time.replace(':', '.') });
   }
 
-  return <div className="birth-entry" role="group" aria-label={partner ? '상대 출생 정보' : '내 사연과 출생 정보'}>
-    <div className="birth-label">
-      <label htmlFor={inputId}>{partner ? '상대 생년월일과 태어난 시각' : '생년월일과 태어난 시각'}</label>
-      <div className="caption-choices caption-calendar" role="group" aria-label={partner ? '상대 달력 종류' : '달력 종류'}>
-        {[['solar', '양력'], ['lunar', '음력']].map(([calendar, label]) => <button type="button" key={calendar}
-          aria-pressed={value.calendar === calendar} disabled={busy} onClick={() => change({ calendar, leap: false })}>{label}</button>)}
-        {value.calendar === 'lunar' && <button type="button" aria-pressed={value.leap} disabled={busy} onClick={() => change({ leap: !value.leap })}>윤달</button>}
-      </div>
+  return <fieldset className="story-birth">
+    <legend className={partner ? undefined : 'sr-only'}>{partner ? '상대 출생 정보' : '내 출생 정보'}</legend>
+    <div className="story-date-row">
+      <label className="story-field">{partner ? '상대 생년월일' : '생년월일'}
+        <input value={value.date} placeholder="0000.00.00" autoComplete="off" inputMode="numeric" maxLength={100}
+          aria-invalid={failure?.field?.endsWith('birthDate') || undefined} aria-describedby={failure ? errorId : undefined}
+          onChange={event => change({ date: event.target.value })} onBlur={blurDate} />
+      </label>
+      <label className="story-field">달력
+        <select value={value.leap ? 'leap' : value.calendar}
+          onChange={event => change({ calendar: event.target.value === 'solar' ? 'solar' : 'lunar', leap: event.target.value === 'leap' })}>
+          <option value="solar">양력</option><option value="lunar">음력</option><option value="leap">음력 윤달</option>
+        </select>
+      </label>
     </div>
-    {partner ? <input className="birth-input" id={inputId} value={value.text} placeholder="0000.00.00  00시00분" maxLength={100}
-      autoComplete="off" required aria-invalid={failure?.field?.endsWith('birthDate') || undefined}
-      aria-describedby={inputId + '-hint'} onBlur={normalize} onChange={event => edit(event.target.value)} /> :
-      <textarea className="birth-input intake-story" id={inputId} value={value.text} placeholder="0000.00.00  00시00분"
-        maxLength={580} autoComplete="off" rows={2} required aria-invalid={failure?.field?.endsWith('birthDate') || undefined}
-        aria-describedby={inputId + '-hint'} onBlur={normalize} onChange={event => edit(event.target.value)} />}
-    <p className="caption-note birth-hint" id={inputId + '-hint'}>
-      {date ? calendarChoicesName(value) + ' ' + formatBirthEntry({ ...date, time: value.ambiguity === 'unknown' ? '' : date.time })
-        + (date.time && value.ambiguity !== 'unknown' ? '' : ' · 시각 모름') : '태어난 시각을 모르면 생년월일만 적어 주세요.'}
-    </p>
-    <details className="caption-options birth-options" ref={options}>
+    <div className="story-time-row">
+      <label className="story-field">{partner ? '상대가 태어난 시각' : '태어난 시각'}
+        <input value={value.time} placeholder="00.00" autoComplete="off" inputMode="numeric" maxLength={30}
+          disabled={busy || value.timeUnknown} aria-invalid={failure?.field?.endsWith('birthTime') || undefined}
+          aria-describedby={failure ? errorId : undefined} onChange={event => change({ time: event.target.value })} onBlur={blurTime} />
+      </label>
+      <label className="story-check"><input type="checkbox" checked={value.timeUnknown}
+        onChange={event => change({ timeUnknown: event.target.checked })} /> 시각 모름</label>
+    </div>
+    <details className="story-options" ref={options}>
       <summary>출생 지역 · {zoneLabel || value.zone || '기타 시간대'}</summary>
-      <div className="birth-fields">
-        <label>출생 지역과 시간대<select value={zoneLabel ? value.zone : 'custom'} disabled={busy} onChange={event => {
-          change({ zone: event.target.value === 'custom' ? '' : event.target.value });
-        }}>
+      <label className="story-field">출생 지역과 시간대
+        <select value={zoneLabel ? value.zone : 'custom'} onChange={event => change({ zone: event.target.value === 'custom' ? '' : event.target.value })}>
           {zones.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           <option value="custom">기타 시간대 직접 입력</option>
-        </select></label>
-        {!zoneLabel && <label>시간대 이름<input value={value.zone} placeholder="시간대 이름" maxLength={80} disabled={busy}
-          onChange={event => change({ zone: event.target.value })} /></label>}
-      </div>
+        </select>
+      </label>
+      {!zoneLabel && <label className="story-field">시간대 이름
+        <input value={value.zone} placeholder="시간대 이름" maxLength={80} onChange={event => change({ zone: event.target.value })} />
+      </label>}
     </details>
-    {ambiguous && <label className="birth-time-choice">같은 시각 중 어느 쪽이었나요?<select value={value.ambiguity} disabled={busy}
-      onChange={event => change({ ambiguity: event.target.value })}>
-      <option value="">선택해 주세요</option><option value="earlier">첫 번째 시각</option>
-      <option value="later">두 번째 시각</option><option value="unknown">어느 쪽인지 모름</option>
-    </select></label>}
-    {failure && <p className="caption-error" role="alert">{failure.message}</p>}
-  </div>;
+    {ambiguous && <label className="story-field">같은 시각 중 어느 쪽이었나요?
+      <select value={value.ambiguity} onChange={event => change({ ambiguity: event.target.value })}>
+        <option value="">선택해 주세요</option><option value="earlier">첫 번째 시각</option>
+        <option value="later">두 번째 시각</option><option value="unknown">어느 쪽인지 모름</option>
+      </select>
+    </label>}
+    {failure && <p className="story-error" id={errorId} role="alert">{failure.message}</p>}
+  </fieldset>;
 }
 
-function Intake({ initialTopic, initialFailure, birth, onBirthChange, config, captions, create, busy }) {
-  const [selected, setSelected] = useState(() => initialTopic && { id: initialTopic, label: topics[initialTopic].label });
-  const [otherBirth, setOtherBirth] = useState(birthDefaults);
+function Intake({ initialTopic, birth, onBirthChange, config, create, busy, onExit }) {
+  const [step, setStep] = useState('greeting');
+  const [topic, setTopic] = useState(initialTopic);
+  const [partner, setPartner] = useState(birthDefaults);
   const [partnerConsent, setPartnerConsent] = useState(false);
   const [aiConsent, setAiConsent] = useState(false);
   const [month, setMonth] = useState('');
-  const [failure, setFailure] = useState(initialFailure);
-  const present = captions.present;
-  const parsed = readConsultationEntry(birth.text);
-  const typed = readConcern(parsed?.concern || '');
-  const topic = selected?.id || typed.id;
+  const [question, setQuestion] = useState('');
+  const [failure, setFailure] = useState(null);
+  const heading = useRef(null);
+  const previousStep = { greeting: null, birth: 'greeting', question: 'birth' }[step];
+  const host = step === 'question' ? showSpeakers.question : showSpeakers.reading;
   const showPartner = topic === 'compatibility' && partnerConsent;
   const partnerError = failure?.field?.startsWith('partner.');
   const birthError = /(?:birthDate|birthTime|calendar|zone)$/.test(failure?.field || '');
 
   useEffect(() => {
-    present({ speaker: showSpeakers.reading, text: welcomeQuestions[showSpeakers.reading] });
-  }, [present]);
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.closest('.story-stage')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [step]);
 
-  function pick(id, label) {
-    setSelected(previous => previous?.label === label ? null : { id, label });
-  }
-
-  function editBirth(next, partner = false) {
-    const previous = partner ? otherBirth : birth;
-    (partner ? setOtherBirth : onBirthChange)(next);
-    const changedInput = ['text', 'calendar', 'leap', 'zone'].some(field => next[field] !== previous[field]);
-    if (failure && changedInput && (!birthError || Boolean(partnerError) === partner)) setFailure(null);
+  function editBirth(next, isPartner = false) {
+    const previous = isPartner ? partner : birth;
+    (isPartner ? setPartner : onBirthChange)(next);
+    const changed = ['date', 'time', 'timeUnknown', 'calendar', 'leap', 'zone'].some(key => previous[key] !== next[key]);
+    if (changed && failure && Boolean(partnerError) === isPartner) setFailure(null);
   }
 
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
-    if (!parsed) {
-      setFailure({ field: 'birthDate', message: '0000.00.00  00시00분 형식으로 적어 주세요. 태어난 시각을 모르면 생년월일만 적어도 돼요.' });
+    const own = birthInput(birth);
+    const other = showPartner ? birthInput(partner) : {};
+    const inputError = own.error || (other.error && { ...other.error, field: 'partner.' + other.error.field });
+    if (inputError) {
+      setFailure(inputError);
+      setStep('birth');
       return;
     }
-    if (typed.concern.length > 480) {
-      setFailure({ message: '고민은 480자 이내로 적어 주세요.' });
+    if (step === 'birth') {
+      setFailure(null);
+      setStep('question');
       return;
     }
-    const own = intakeBirth(birth, parsed.birth);
-    if (own.error) {
-      setFailure(own.error);
-      return;
-    }
-    const other = showPartner ? intakeBirth(otherBirth) : {};
-    if (other.error) {
-      setFailure({ ...other.error, field: 'partner.' + other.error.field });
-      return;
-    }
-    captions.settle();
     const error = await create({
-      topic, concern: typed.concern, speaker: showSpeakers.reading, month,
-      consent: true, aiConsent, birth: own.birth, partner: other.birth || null
+      topic, openingQuestion: event.nativeEvent.submitter?.value === 'skip' ? '' : question.trim(),
+      speaker: showSpeakers.reading, month, consent: true, aiConsent, birth: own.birth, partner: other.birth || null
     });
-    setFailure(error || null);
+    if (error) {
+      setFailure(error);
+      if (error.field) setStep('birth');
+    }
   }
 
-  const commonTopics = <fieldset className="reading-topics">
-    <legend>어떤 운을 볼까요?</legend>
-    <CaptionChoices choices={quickTopics} selected={quickTopics.find(([, id]) => id === topic)?.[0] || ''}
-      onChoose={pick} busy={busy} />
-  </fieldset>;
-  const moreTopics = topicGroups.map(group => ({
-    ...group, extra: group.topics.filter(item => !quickTopics.some(([, id]) => id === item.id))
-  })).filter(group => group.extra.length).map(group => <div className="extra-topics" key={group.id}>
-    <strong>{group.label}</strong>
-    <CaptionChoices choices={group.extra.map(item => [item.label, item.id])}
-      selected={group.extra.find(item => item.id === topic)?.label || ''} onChoose={pick} busy={busy} />
-  </div>);
-  return <>
-    <form className="birth-form combined-intake" aria-label="한 번에 상담하기" onSubmit={submit}>
-      <div className="intake-heading"><h2>출생 정보</h2><span>{topics[topic].label}</span></div>
-      <BirthFields value={birth} onChange={editBirth} busy={busy} parsed={parsed} failure={birthError && !partnerError ? failure : null} />
-      {initialTopic ? <details className="caption-options">
-        <summary>주제 바꾸기</summary>
-        {commonTopics}
-        {moreTopics}
-      </details> : <>
-        {commonTopics}
-        <details className="caption-options">
-          <summary>세부 운과 시기별 운세</summary>
-          {moreTopics}
-        </details>
-      </>}
-      {topic === 'month' && <label className="birth-month">살펴볼 달 <select value={month} disabled={busy} onChange={event => setMonth(event.target.value)}>
-        <option value="">이번 달</option>{monthNames.map(value => <option key={value} value={value}>{value}월</option>)}
-      </select></label>}
-      {topic === 'compatibility' && <label className="check birth-check"><input type="checkbox" checked={partnerConsent} disabled={busy}
-        onChange={event => setPartnerConsent(event.target.checked)} /> 동의한 상대의 출생 정보도 함께 볼게요. (선택)</label>}
-      {showPartner && <BirthFields value={otherBirth} onChange={next => editBirth(next, true)} busy={busy} failure={birthError && partnerError ? failure : null} partner />}
-      {config?.aiAvailable && <label className="check birth-check"><input type="checkbox" checked={aiConsent} disabled={busy}
-        onChange={event => setAiConsent(event.target.checked)} /> {config.aiMode === 'free'
-          ? 'Gemini가 만든 공통 장면과 대사를 함께 볼게요. (선택)'
-          : 'Gemini 사주 풀이에 주제와 계산에서 얻은 일부 상징·질문 유형을 보내는 데 동의해요. (선택)'}</label>}
-      {failure && !birthError && <p className="caption-error" role="alert">{failure.message}</p>}
-      <div className="intake-submit">
-        <Button variant="gold" type="submit" disabled={busy || !birth.text.trim() || (showPartner && !otherBirth.text.trim())}>
-          {busy ? '펼치는 중…' : '사주 풀이 시작하기'} <Arrow />
-        </Button>
-      </div>
-    </form>
-    <SceneDialogue captions={captions} />
-  </>;
+  return <section className="story-scene" data-step={step} data-host={host} key={step}>
+    <div className="story-scene-art" aria-hidden="true"><Portrait person={host} pose="bust" /></div>
+    <div className="story-scene-top">
+      <button type="button" className="story-return" disabled={busy} onClick={() => {
+        if (previousStep) { setFailure(null); setStep(previousStep); }
+        else onExit();
+      }}><Arrow direction="left" /> 뒤로</button>
+      <span>{characters[host].name}</span>
+    </div>
+    {step === 'greeting' ? <div className="story-scene-content story-greeting">
+      <h1 ref={heading} tabIndex={-1}>왔느냐.<br />네 사주, 한 장씩 열어보자.</h1>
+      <Button variant="gold" onClick={() => setStep('birth')}>출생 정보 입력 <Arrow /></Button>
+    </div> : <form className="story-scene-content story-form" aria-label={step === 'birth' ? '출생 정보' : '풀이 전에 물어보기'}
+      noValidate onSubmit={submit}>
+      <fieldset className="story-form-fields" disabled={busy}>
+        {step === 'birth' ? <>
+          <h1 ref={heading} tabIndex={-1}>언제 태어났느냐?</h1>
+          <BirthFields value={birth} onChange={editBirth} busy={busy} failure={birthError && !partnerError ? failure : null} />
+          <label className="story-field">살펴볼 운
+            <select value={topic} onChange={event => { setTopic(event.target.value); setFailure(null); }}>
+              {topicGroups.map(group => <optgroup key={group.id} label={group.label}>
+                {group.topics.map(({ id }) => <option key={id} value={id}>{id === 'life' ? '전체 사주' : topics[id].label}</option>)}
+              </optgroup>)}
+            </select>
+          </label>
+          {topic === 'month' && <label className="story-field">살펴볼 달
+            <select value={month} onChange={event => setMonth(event.target.value)}>
+              <option value="">이번 달</option>{monthNames.map(value => <option key={value} value={value}>{value}월</option>)}
+            </select>
+          </label>}
+          {topic === 'compatibility' && <label className="story-check">
+            <input type="checkbox" checked={partnerConsent} onChange={event => { setPartnerConsent(event.target.checked); setFailure(null); }} />
+            동의한 상대의 출생 정보도 함께 볼게요.
+          </label>}
+          {showPartner && <BirthFields value={partner} onChange={next => editBirth(next, true)} busy={busy} partner
+            failure={birthError && partnerError ? failure : null} />}
+        </> : <>
+          <h1 ref={heading} tabIndex={-1}>마음에 걸리는 게 있소?</h1>
+          <label className="story-field">옥황상제에게 물어보기 (선택)
+            <textarea value={question} maxLength={200} rows={3} onChange={event => setQuestion(event.target.value)} />
+          </label>
+          {config?.aiAvailable && <label className="story-check"><input type="checkbox" checked={aiConsent}
+            onChange={event => setAiConsent(event.target.checked)} /> {config.aiMode === 'free'
+              ? 'Gemini가 만든 공통 장면과 대사를 함께 볼게요.'
+              : 'Gemini 사주 풀이에 주제와 계산에서 얻은 일부 상징·질문 유형을 보내는 데 동의해요.'}</label>}
+          <p className="story-note">출생 정보는 사주 계산에 사용해요.</p>
+        </>}
+        {failure && !birthError && <p className="story-error" role="alert">{failure.message}</p>}
+        <Button type="submit" variant="gold">{busy ? '풀이를 펼치는 중…' : step === 'birth' ? '다음' : '사주 풀이 보기'} <Arrow /></Button>
+        {step === 'question' && question.trim() && <button type="submit" className="story-skip" value="skip">질문 없이 보기</button>}
+      </fieldset>
+    </form>}
+  </section>;
 }
 
 function Reading({ session, captions, busy, error, send, openChart, showResult }) {
@@ -452,18 +453,17 @@ function Reading({ session, captions, busy, error, send, openChart, showResult }
   </>;
 }
 
-function SajuReading({ episode, showScene = false }) {
+function SajuReading({ episode }) {
   const reading = episode.reading;
   return <section className="saju-reading" aria-label="사주 풀이">
     <div>
-      <h3>명식에서 확인한 근거</h3>
+      <h3>염라대왕의 풀이</h3>
       {episode.fact && <p className="saju-fact">{episode.fact}</p>}
       <p>{episode.interpretation || reading?.core}</p>
     </div>
     {reading && <details className="saju-reflection">
       <summary>일상에 적용하기</summary>
       {reading.core !== episode.interpretation && <p>{reading.core}</p>}
-      {showScene && <p className="show-scenario">{episode.scene}</p>}
       <p>{reading.everyday}</p>
       <p>{reading.balance}</p>
     </details>}
@@ -482,13 +482,36 @@ function NatalOverview({ chart }) {
   </dl>;
 }
 
+function ComicOpening({ episode }) {
+  return <div className="comic-opening">
+    <div className="comic-art" aria-hidden="true"><Portrait person={showSpeakers.reading} pose="bust" /></div>
+    <p className="show-scenario">{episode.scene}</p>
+  </div>;
+}
+
+function ElementBalance({ chart }) {
+  const total = chart.elements.reduce((sum, element) => sum + element.count, 0);
+  return <div className="comic-elements">
+    <h3>오행의 겉글자</h3>
+    <ul aria-label="오행별 겉글자 개수">
+      {chart.elements.map(element => <li key={element.id} data-element={element.id}>
+        <span>{element.hanja}<small>{element.name}</small></span>
+        <progress className="element-track" value={element.count} max={total} aria-hidden="true" />
+        <strong>{element.count}</strong>
+      </li>)}
+    </ul>
+  </div>;
+}
+
 function ShowReading({ session, captions, busy, error, canRetry, act, retryAction, openChart, showResult }) {
   const { episodes, questions, initialError } = session.show;
   const episode = episodes.at(-1);
   const chapter = episode?.chapter;
-  const question = questions.findLast(item => item.chapter === chapter?.id);
+  const chapterQuestions = questions.filter(item => item.chapter === chapter?.id);
+  const question = chapterQuestions.at(-1);
+  const openingAnswer = chapterQuestions.find(item => item.opening);
   const [dismissedQuestion, setDismissedQuestion] = useState(null);
-  const questionPanel = question && question.id !== dismissedQuestion ? question : null;
+  const questionPanel = question && !question.opening && question.id !== dismissedQuestion ? question : null;
   const [selecting, setSelecting] = useState(false);
   const input = useRef(null);
   const heading = useRef(null);
@@ -541,13 +564,22 @@ function ShowReading({ session, captions, busy, error, canRetry, act, retryActio
     </header>
     {episode && <div className="show-panel" key={questionPanel ? 'answer-' + questionPanel.id : 'reading-' + chapter.id}>
       {!questionPanel && <>
-        {chapter.number === 1 && <NatalOverview chart={session.chart} />}
-        <SajuReading episode={episode} showScene />
+        <ComicOpening episode={episode} />
+        {chapter.number === 1 && <details className="comic-chart">
+          <summary>내 사주 글자와 오행</summary>
+          <NatalOverview chart={session.chart} />
+          <ElementBalance chart={session.chart} />
+        </details>}
+        <SajuReading episode={episode} />
       </>}
       {questionPanel ? <section className="question-answer" aria-label="질문에 대한 답변" tabIndex={-1} ref={answerRegion}>
         <SceneDialogue captions={captions} lines={line ? [line] : []} reply={question.answer} asking />
         {question.suggestions?.length > 0 && <CaptionChoices choices={question.suggestions.map(value => [value, value])} onChoose={ask} busy={busy} />}
       </section> : <SceneDialogue captions={captions} lines={line ? [line] : []} />}
+      {!questionPanel && openingAnswer && <section className="question-answer opening-answer" aria-label="처음에 남긴 질문에 대한 답변">
+        <SceneDialogue captions={captions} lines={openingAnswer.replies} reply={openingAnswer.answer} asking />
+        {openingAnswer.suggestions?.length > 0 && <CaptionChoices choices={openingAnswer.suggestions.map(value => [value, value])} onChoose={ask} busy={busy} />}
+      </section>}
       {questionPanel && <button type="button" className="scene-link show-back" onClick={() => setDismissedQuestion(questionPanel.id)}>듣던 사주 풀이로 돌아가기</button>}
     </div>}
     {(error || (initialError && !episode)) && <div className="show-retry">
@@ -576,59 +608,46 @@ function ShowReading({ session, captions, busy, error, canRetry, act, retryActio
 }
 
 function Result({ session, onRestart }) {
-  const [index, setIndex] = useState(0);
   const [showContents, setShowContents] = useState(false);
-  const page = useRef(null);
+  const book = useRef(null);
   const chapters = session.show?.episodes ?? [];
   const sections = [
-    ['cover', '첫 장'],
     ...(chapters.length ? chapters.map(episode => [episode.chapter.id, episode.chapter.title, episode])
       : [['traditional', '사주 풀이']]),
     ['underworld', '염라대왕의 조언'], ['chart', '나의 만세력']
   ];
-  const [id, title, episode] = sections[index];
 
-  function turn(next) {
+  function jump(id) {
     setShowContents(false);
-    setIndex(next);
+    const section = book.current.querySelector(`#report-${id}`);
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ block: 'start', behavior: motionBehavior() });
   }
-
-  useEffect(() => { page.current.scrollTop = 0; }, [index]);
 
   return <>
     <header className="book-header">
       <h2>{session.result.title}</h2>
       <form method="dialog"><button className="scene-link">닫기</button></form>
     </header>
-    <section key={id} className={`book-page book-${episode ? 'reading' : id}`} ref={page} aria-label={title}>
-      {id === 'cover' && <div className="book-cover-copy">
-        <h3>염라대왕의 사주 풀이</h3>
-        <div className="book-shortcuts">
-          <Button variant="gold" onClick={() => turn(1)}>사주 풀이 펼치기 <Arrow /></Button>
-          <Button variant="glass" onClick={() => turn(sections.length - 1)}>나의 만세력</Button>
-        </div>
-      </div>}
-      {id === 'chart' && <div className="chart-stack book-chart">
-        <ChartCard chart={session.chart} heading={title} />
-        {session.partner && <ChartCard chart={session.partner} heading="상대의 만세력" />}
-        <Button variant="glass" onClick={onRestart}>새 사주 보기</Button>
-      </div>}
-      {episode && <article className="book-excerpt">
-        <h3>{title}</h3>
-        <SajuReading episode={episode} />
-      </article>}
-      {!episode && Object.hasOwn(session.result, id) && <article className="book-excerpt">
-        {id === 'underworld' && <Portrait person={id} />}
-        <h3>{title}</h3><p>{session.result[id]}</p>
-      </article>}
-    </section>
-    {showContents && <nav className="book-contents" id="book-contents" aria-label="사주 풀이 목차">{sections.map(([key, label], position) =>
-      <button type="button" key={key} aria-current={index === position ? 'page' : undefined} onClick={() => turn(position)}>{label}</button>)}</nav>}
-    <nav className="book-nav" aria-label="사주 풀이 페이지">
-      <button type="button" className="scene-link" aria-expanded={showContents} aria-controls="book-contents" onClick={() => setShowContents(!showContents)}>목차</button>
-      <button type="button" className="scene-link" disabled={index === 0} aria-label="이전 장" onClick={() => turn(index - 1)}><Arrow direction="left" /></button>
-      <span aria-live="polite">{index + 1} / {sections.length}</span>
-      <button type="button" className="scene-link" disabled={index === sections.length - 1} aria-label="다음 장" onClick={() => turn(index + 1)}><Arrow /></button>
+    <div className="book-page story-collection" ref={book} aria-label="이어 읽는 사주 풀이">
+      {sections.map(([id, title, episode]) => <article key={id} id={'report-' + id} tabIndex={-1} className="book-excerpt">
+        {id === 'chart' ? <div className="chart-stack book-chart">
+          <ChartCard chart={session.chart} heading={title} />
+          {session.partner && session.topic === 'compatibility' && <ChartCard chart={session.partner} heading="상대의 만세력" />}
+          <Button variant="gold" onClick={onRestart}>새 사주 보기</Button>
+        </div> : <>
+          <h3>{title}</h3>
+          {episode ? <><ComicOpening episode={episode} /><SajuReading episode={episode} /></>
+            : <p>{session.result[id]}</p>}
+        </>}
+      </article>)}
+    </div>
+    {showContents && <nav className="book-contents" id="book-contents" aria-label="사주 풀이 목차">{sections.map(([id, title]) =>
+      <button type="button" key={id} onClick={() => jump(id)}>{title}</button>)}</nav>}
+    <nav className="story-book-footer" aria-label="사주 풀이 이동">
+      <button type="button" className="scene-link" aria-expanded={showContents} aria-controls={showContents ? 'book-contents' : undefined}
+        onClick={() => setShowContents(!showContents)}>목차</button>
+      <button type="button" className="scene-link" onClick={() => jump(sections[0][0])}>첫 이야기로 ↑</button>
     </nav>
   </>;
 }

@@ -93,22 +93,32 @@ async function produceEpisode(session, topic, index, generate, publicEpisode) {
 }
 
 export async function startShow(session, input, generate, publicEpisode) {
+  const openingQuestion = typeof input.openingQuestion === 'string' ? input.openingQuestion.trim() : '';
+  if (openingQuestion.length > 200) throw new SessionError(422, '처음 질문은 200자 이내로 적어 주세요.');
   session.show = {
     run: session.id,
     host: showSpeakers.reading,
-    episodes: [], questions: [], intents: [apiIntent(input.concern)].filter(Boolean), ids: [],
-    initialError: false
+    episodes: [], questions: [], intents: [apiIntent(openingQuestion || input.concern)].filter(Boolean), ids: [],
+    initialError: false, openingQuestion
   };
-  if (session.demo && !session.publicGemini) {
-    session.show.episodes = [baseEpisode(session, session.topic, 0)];
-    return;
-  }
   try {
     session.show.episodes = [await produceEpisode(session, session.topic, 0, generate, publicEpisode)];
   } catch (error) {
     if (!(error instanceof SessionError)) throw error;
     session.show.initialError = true;
+    return;
   }
+  await attachOpeningAnswer(session, generate);
+}
+
+async function attachOpeningAnswer(session, generate) {
+  const { show } = session;
+  const answer = show.openingQuestion;
+  if (!answer) return;
+  const episode = show.episodes[0];
+  const response = await answerQuestion(session, episode, answer, generate);
+  show.questions.push({ id: crypto.randomUUID(), chapter: episode.chapter.id, answer, ...response, opening: true });
+  show.openingQuestion = '';
 }
 
 function chartAnswer(session, episode, text) {
@@ -244,6 +254,7 @@ export async function showAction(session, input, generate, publicEpisode) {
         if (index >= showTopics[session.topic].length) throw new SessionError(409, '마지막 이야기까지 읽었어요.');
         show.episodes.push(await produceEpisode(session, session.topic, index, generate, publicEpisode));
         show.initialError = false;
+        if (index === 0) await attachOpeningAnswer(session, generate);
         break;
       }
       case 'topic': {
@@ -260,6 +271,7 @@ export async function showAction(session, input, generate, publicEpisode) {
         show.episodes = [next];
         show.questions = [];
         show.intents = [];
+        show.openingQuestion = '';
         show.initialError = false;
         break;
       }

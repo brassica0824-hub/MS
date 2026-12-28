@@ -31,7 +31,7 @@ function storeProgress(current) {
       return;
     }
     const chart = ({ solarDate, offset, ...rest }) => rest;
-    const show = { ...current.show, questions: [], intents: [] };
+    const show = { ...current.show, questions: [], intents: [], openingQuestion: '' };
     sessionStorage.setItem(liveKey, JSON.stringify({
       ...current, chart: chart(current.chart), partner: current.partner ? chart(current.partner) : null,
       turns: [], result: null, busy: false, show
