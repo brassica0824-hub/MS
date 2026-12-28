@@ -1,0 +1,9 @@
+node_modules/
+dist/
+firebase/public/
+firebase/.firebase/
+firebase-debug.log
+.cache/
+.env
+.env.*
+!.env.example
