@@ -164,5 +164,5 @@ export function referenceFor(topic, zone, month) {
   const id = topic === 'year' ? 'year' : topic === 'month' ? 'month' : 'day';
   const label = topic === 'year' ? `${today.year}년` : topic === 'month' ? `${date.year}년 ${date.month}월` : `${date.month}월 ${date.day}일`;
   const periodPillar = chart.pillars.find(item => item.id === id);
-  return { label, pillar: periodPillar.reading, element: periodPillar.stem.element };
+  return { label, pillar: periodPillar.reading, element: periodPillar.stem.element, stem: periodPillar.stem, branch: periodPillar.branch };
 }

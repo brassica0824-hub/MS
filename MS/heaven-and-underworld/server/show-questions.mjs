@@ -82,6 +82,7 @@ const defaults = {
 function findSubject(text, previous, topic) {
   if (/이\s*풀이의\s*근거|이\s*장.{0,5}무슨\s*뜻/.test(text)) return 'chapter';
   if (privateQuestion.test(text)) return 'private';
+  if (/십성|용신|대운|세운|비견|겁재|식신|상관|[정편][재관인]|칠살|재성|관성|인성|식상|비겁/.test(text)) return 'chart';
   const fortune = fortuneTopics.find(([, pattern]) => pattern.test(text));
   if (fortune) return `fortune:${fortune[0]}`;
   const match = Object.entries(subjects).find(([, [pattern]]) => pattern.test(text))?.[0];

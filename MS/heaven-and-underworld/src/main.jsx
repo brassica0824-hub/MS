@@ -366,26 +366,33 @@ function Intake({ speaker, initialTopic, config, captions, create, busy }) {
     setFailure(error || null);
   }
 
+  const commonTopics = <fieldset className="reading-topics">
+    <legend>어떤 운을 볼까요?</legend>
+    <CaptionChoices choices={quickTopics} selected={quickTopics.find(([, id]) => id === topic)?.[0] || ''}
+      onChoose={pick} busy={busy} />
+  </fieldset>;
+  const moreTopics = topicGroups.map(group => ({
+    ...group, extra: group.topics.filter(item => !quickTopics.some(([, id]) => id === item.id))
+  })).filter(group => group.extra.length).map(group => <div className="extra-topics" key={group.id}>
+    <strong>{group.label}</strong>
+    <CaptionChoices choices={group.extra.map(item => [item.label, item.id])}
+      selected={group.extra.find(item => item.id === topic)?.label || ''} onChoose={pick} busy={busy} />
+  </div>);
   return <>
-    <SceneDialogue captions={captions} />
     <form className="birth-form combined-intake" aria-label="한 번에 상담하기" onSubmit={submit}>
       <div className="intake-heading"><h2>출생 정보</h2><span>{topics[topic].label}</span></div>
       <BirthFields value={birth} onChange={editBirth} busy={busy} parsed={parsed} failure={birthError && !partnerError ? failure : null} />
-      <fieldset className="reading-topics">
-        <legend>어떤 운을 볼까요?</legend>
-        <CaptionChoices choices={quickTopics} selected={quickTopics.find(([, id]) => id === topic)?.[0] || ''}
-          onChoose={pick} busy={busy} />
-      </fieldset>
-      <details className="caption-options">
-        <summary>세부 운과 시기별 운세</summary>
-        {topicGroups.map(group => ({
-          ...group, extra: group.topics.filter(item => !quickTopics.some(([, id]) => id === item.id))
-        })).filter(group => group.extra.length).map(group => <div className="extra-topics" key={group.id}>
-          <strong>{group.label}</strong>
-          <CaptionChoices choices={group.extra.map(item => [item.label, item.id])}
-            selected={group.extra.find(item => item.id === topic)?.label || ''} onChoose={pick} busy={busy} />
-        </div>)}
-      </details>
+      {initialTopic ? <details className="caption-options">
+        <summary>주제 바꾸기</summary>
+        {commonTopics}
+        {moreTopics}
+      </details> : <>
+        {commonTopics}
+        <details className="caption-options">
+          <summary>세부 운과 시기별 운세</summary>
+          {moreTopics}
+        </details>
+      </>}
       {topic === 'month' && <label className="birth-month">살펴볼 달 <select value={month} disabled={busy} onChange={event => setMonth(event.target.value)}>
         <option value="">이번 달</option>{monthNames.map(value => <option key={value} value={value}>{value}월</option>)}
       </select></label>}
@@ -403,6 +410,7 @@ function Intake({ speaker, initialTopic, config, captions, create, busy }) {
         </Button>
       </div>
     </form>
+    <SceneDialogue captions={captions} />
   </>;
 }
 
@@ -437,19 +445,34 @@ function Reading({ session, captions, busy, error, send, openChart, showResult }
   </>;
 }
 
-function SajuReading({ episode }) {
-  if (!episode.reading) return <section className="saju-reading"><p>{episode.interpretation}</p></section>;
+function SajuReading({ episode, showScene = false }) {
+  const reading = episode.reading;
   return <section className="saju-reading" aria-label="사주 풀이">
     <div>
-      <h3>사주에서 읽는 흐름</h3><p>{episode.reading.core}</p>
+      <h3>명식에서 확인한 근거</h3>
+      {episode.fact && <p className="saju-fact">{episode.fact}</p>}
+      <p>{episode.interpretation || reading?.core}</p>
     </div>
-    <div>
-      <h3>일상에서 돌아볼 점</h3><p>{episode.reading.everyday}</p>
-    </div>
-    <div>
-      <h3>균형을 잡는 법</h3><p>{episode.reading.balance}</p>
-    </div>
+    {reading && <details className="saju-reflection">
+      <summary>일상에 적용하기</summary>
+      {reading.core !== episode.interpretation && <p>{reading.core}</p>}
+      {showScene && <p className="show-scenario">{episode.scene}</p>}
+      <p>{reading.everyday}</p>
+      <p>{reading.balance}</p>
+    </details>}
   </section>;
+}
+
+function NatalOverview({ chart }) {
+  return <dl className="natal-overview" aria-label="사주 네 기둥">
+    {chart.pillars.map(pillar => <div key={pillar.id} data-day={pillar.id === 'day'}>
+      <dt>{pillar.name}</dt>
+      <dd>{pillar.hanja ? <>
+        <span lang="ko-Hani">{pillar.hanja}</span>
+        <small>{pillar.reading}</small>
+      </> : <small title={pillar.reason}>{pillar.id === 'hour' ? '미상' : '미확정'}</small>}</dd>
+    </div>)}
+  </dl>;
 }
 
 function ShowReading({ session, captions, busy, error, canRetry, act, retryAction, openChart, showResult }) {
@@ -526,8 +549,8 @@ function ShowReading({ session, captions, busy, error, canRetry, act, retryActio
     </header>
     {episode && <div className="show-panel" key={questionPanel ? question.id : chapter.id + panel}>
       {panel === 'story' && <>
-        <p className="show-scenario">{episode.scene}</p>
-        <SajuReading episode={episode} />
+        {chapter.number === 1 && <NatalOverview chart={session.chart} />}
+        <SajuReading episode={episode} showScene />
       </>}
       {panel === 'opinions' && <h3 className="show-subtitle">두 사람의 의견</h3>}
       {questionPanel ? <section className="question-answer" aria-label="질문에 대한 답변" tabIndex={-1} ref={answerRegion}>

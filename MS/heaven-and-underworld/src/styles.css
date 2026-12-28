@@ -90,6 +90,9 @@ button:focus:not(:focus-visible), main:focus { outline: none; }
 .hero-live .hero-scrim::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, #34263566, transparent 54%); opacity: 0; transition: opacity .45s ease; }
 .hero-live[data-tone="underworld"] .hero-scrim::after { opacity: 1; }
 .hero-live .hero-copy { width: 100%; padding: clamp(210px, 40svh, 335px) 28px 23px; position: static; animation: none; }
+.hero-live[data-phase="intake"] .hero-copy { padding-top: clamp(95px, 19svh, 155px); }
+.hero-live[data-phase="reading"] .hero-copy { padding-top: clamp(120px, 26svh, 220px); }
+.hero-live[data-phase="intake"] .combined-intake + .caption-dialogue { margin-top: .8rem; margin-bottom: 0; }
 .caption-scene-bar { position: absolute; inset: 9px 24px auto; height: 42px; display: flex; align-items: center; gap: 8px; color: #f4ead0; font-size: .79rem; }
 .caption-scene-bar > span { margin-right: auto; padding: 3px 9px; background: #161c1ce6; border: 1px solid #e2ddbf38; border-radius: 5px; }
 .caption-scene-bar .scene-link { padding-inline: .6rem; border-radius: 6px; background: #161c1ce6; }
@@ -263,7 +266,8 @@ dialog::backdrop { background: #1a2421ba; }
   .hero-copy { padding: 26px 17px 28px; }
   .hero-live { min-height: var(--scene-height); }
   .hero-live .hero-copy { padding: clamp(190px, 34svh, 270px) 13px 13px; }
-  .hero-live[data-phase="intake"] .hero-copy { padding-top: clamp(150px, 26svh, 204px); }
+  .hero-live[data-phase="intake"] .hero-copy { padding-top: clamp(78px, 15svh, 116px); }
+  .hero-live[data-phase="reading"] .hero-copy { padding-top: clamp(105px, 20svh, 155px); }
   .hero-live .hero-plane { --art-x: 86%; width: max(100cqw, 128cqh); }
   .caption-scene-bar { inset-inline: 10px; gap: 4px; }
   .caption-choices button { padding-inline: .67rem; }
@@ -299,6 +303,15 @@ dialog::backdrop { background: #1a2421ba; }
 .show-progress span { height: 3px; flex: 1; border-radius: 9px; background: #f3ead045; }
 .show-progress span[data-read="true"] { background: var(--scene-accent); }
 .show-panel { display: grid; gap: .8rem; min-width: 0; animation: saju-page-in .25s ease-out both; }
+.natal-overview {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .36rem;
+  margin: 0; padding: .45rem; border: 1px solid #6d837570; border-radius: 10px; background: #192322;
+}
+.natal-overview > div { padding: .45rem .15rem; text-align: center; border-radius: 6px; }
+.natal-overview > div[data-day="true"] { background: #334039; }
+.natal-overview dt, .natal-overview small { color: #e5dfcc; font-size: .81rem; }
+.natal-overview dd { margin: .22rem 0 0; }
+.natal-overview dd span { display: block; color: #f7e5ae; font: 500 clamp(1.25rem, 5vw, 1.64rem)/1.3 var(--serif); }
 .hero .show-scenario {
   margin: 0; padding: .74rem .9rem; border-radius: 9px; background: #182720;
   color: #e8eadd; font-size: 1rem; line-height: 1.6; border: 1px solid #738c763d;
@@ -307,7 +320,6 @@ dialog::backdrop { background: #1a2421ba; }
   display: grid; gap: .86rem; padding: clamp(14px, 3vw, 24px); border: 1px solid #6d83754f;
   border-radius: 10px; background: #192322; color: #fff8ec; min-width: 0;
 }
-.saju-reading > div + div { border-top: 1px solid #c4cfc833; padding-top: .72rem; }
 .saju-reading h3, .book-excerpt .saju-reading h3 {
   margin: 0 0 .34rem; color: #dfebd4; font: 720 .94rem/1.4 "Pretendard Variable", system-ui, sans-serif; letter-spacing: 0;
 }
@@ -315,6 +327,10 @@ dialog::backdrop { background: #1a2421ba; }
   margin: 0; color: #f8f2e6; max-width: 64ch; font: 430 clamp(1.02rem, 2.25vw, 1.11rem)/1.72 "Pretendard Variable", system-ui, sans-serif;
   word-break: keep-all; overflow-wrap: anywhere;
 }
+:is(.hero, .book-excerpt) .saju-reading .saju-fact { color: #f6d58f; font-weight: 690; margin-bottom: .55rem; }
+.saju-reflection { border-top: 1px solid #c4cfc84f; }
+.saju-reflection summary { padding-block: .7rem; min-height: 44px; color: #dfebd4; cursor: pointer; }
+.saju-reflection[open] p + p { margin-top: .65rem; }
 .question-answer { min-width: 0; scroll-margin-block: 1rem; }
 .question-answer:focus { outline: none; }
 .question-answer .caption-choices { margin-top: .64rem; }

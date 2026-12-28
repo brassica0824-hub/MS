@@ -14,9 +14,10 @@ function recover() {
     for (const episode of current?.show?.episodes || []) {
       const index = episode.chapter.number - 1;
       const entry = showTopics[current.topic]?.[index];
-      // Earlier builds stored the chapter without the expanded reading.
-      if (entry?.title === episode.chapter.title && !episode.reading) {
-        episode.reading = buildReading(current, current.topic, index, entry.action).reading;
+      // Upgrade earlier browser sessions while retaining their chapter and dialogue.
+      if (entry?.title === episode.chapter.title && (!episode.reading || episode.reading.core !== episode.interpretation)) {
+        const { fact, interpretation, reading } = buildReading(current, current.topic, index, entry.action);
+        Object.assign(episode, { fact, interpretation, reading });
       }
     }
     return current;

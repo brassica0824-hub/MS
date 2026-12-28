@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import lunar from 'lunar-javascript';
 import { createApp } from '../server/index.mjs';
 import { generate } from '../server/gemini.mjs';
 import { topics, demoBirth } from '../shared/catalog.mjs';
 import { createSession } from '../shared/session.mjs';
 import { showAction, startShow } from '../server/show.mjs';
+import { tenGod } from '../server/saju-evidence.mjs';
 
 const body = (value, overrides = {}) => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value), ...overrides });
 const input = { format: 'show', birth: demoBirth, consent: true };
@@ -35,6 +37,20 @@ function episodeFixture(index) {
   };
 }
 
+test('십성은 열 천간의 오행과 음양 관계를 모두 올바르게 구분한다', () => {
+  const names = { 比肩: '비견', 劫财: '겁재', 食神: '식신', 伤官: '상관', 偏财: '편재',
+    正财: '정재', 七杀: '편관', 正官: '정관', 偏印: '편인', 正印: '정인' };
+  const stems = [...'甲乙丙丁戊己庚辛壬癸'].map((hanja, index) => ({
+    hanja, element: ['wood', 'fire', 'earth', 'metal', 'water'][Math.floor(index / 2)], polarity: index % 2 ? '음' : '양'
+  }));
+  for (const own of stems) {
+    for (const other of stems) {
+      const expected = names[lunar.LunarUtil.SHI_SHEN[own.hanja + other.hanja]];
+      assert.equal(tenGod(own, other), expected, own.hanja + other.hanja);
+    }
+  }
+});
+
 test('모든 상담 주제에 질문 없이 시작하는 독자적인 풀이와 여러 장이 있다', async () => {
   const heard = new Set();
   let total = 0;
@@ -43,7 +59,8 @@ test('모든 상담 주제에 질문 없이 시작하는 독자적인 풀이와 
     await startShow(session, input);
     const first = session.show.episodes[0];
     assert.match(first.fact, /일간 정\(丁\)/);
-    assert.match(first.interpretation, /빛과 온기/);
+    assert.match(first.fact, /정미\(丁未\)/);
+    assert.match(first.interpretation, /십성|천간|일간/);
     assert(first.chapter.total >= 3 && first.chapter.total <= 5);
     assert.equal(session.show.questions.length, 0);
     for (let index = 1; index < first.chapter.total; index++) {
@@ -52,7 +69,8 @@ test('모든 상담 주제에 질문 없이 시작하는 독자적인 풀이와 
     for (const episode of session.show.episodes) {
       assert.deepEqual(new Set(episode.replies.map(reply => reply.speaker)), new Set(['jade', 'underworld']));
       assert(episode.scene && episode.interpretation && episode.followUpQuestion.message.endsWith('?'));
-      assert(Object.values(episode.reading).every(part => part.length >= 45));
+      assert.equal(episode.reading.core, episode.interpretation);
+      assert(episode.reading.everyday && episode.reading.balance);
       for (const { message } of episode.replies) {
         assert(!heard.has(message), message);
         heard.add(message);
@@ -71,7 +89,10 @@ test('같은 장에서 묻는 재물운, 선톡 후속 질문, 이직과 수입�
     await showAction(session, { id: crypto.randomUUID(), action: 'question', chapter, answer });
     return session.show.questions.at(-1).replies.map(item => item.message).join(' ');
   };
-  assert.match(await ask('제 사주에서 재물운은 어떤가요?'), /등불.*가치를 두느냐/);
+  assert.match(await ask('제 사주에서 재물운은 어떤가요?'), /정\(丁\).*신\(辛\).*편재/);
+  const wealthRole = await ask('제 명식에 편재가 있나요?');
+  assert.match(wealthRole, /월주 천간 신\(辛\) · 편재\(偏財\)/);
+  assert.doesNotMatch(wealthRole, /편인\(偏印\)/);
   assert.match(await ask('먼저 선톡해도 될까요?'), /재촉하지 않는/);
   assert.match(await ask('그런데 답이 안 오면요?'), /답장이 없을 때/);
   assert.match(await ask('왜요?'), /확인된 사실/);
@@ -269,11 +290,11 @@ test('무료 Gemini는 공통 소재만 사용하고 한도에 도달하면 개�
     chapter: episode.chapter.id, id: crypto.randomUUID(), ...payload
   })).then(result => result.json());
   const asked = await perform({ action: 'question', answer: '제 사주에서 재물운은 어떤가요?' });
-  assert.match(asked.show.questions[0].replies[0].message, /가치를 두느냐/);
+  assert.match(asked.show.questions[0].replies[0].message, /편재/);
   assert.equal(requests.length, 1);
   const next = await perform({ action: 'next' });
   assert.equal(next.show.episodes[1].mode, 'demo');
   assert.equal(next.show.episodes[1].publicStoryUnavailable, true);
-  assert.match(next.show.episodes[1].reading.core, /재능|성과/);
+  assert.match(next.show.episodes[1].reading.core, /식신|상관/);
   assert.equal(requests.length, 2);
 });

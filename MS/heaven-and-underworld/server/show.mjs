@@ -3,7 +3,8 @@ import { SessionError, validateAnswer } from '../shared/session.mjs';
 import { referenceFor } from './calendar.mjs';
 import { demoResult } from './counsel.mjs';
 import { showTopics } from './show-content.mjs';
-import { buildReading } from './show-reading.mjs';
+import { buildReading, practices } from './show-reading.mjs';
+import { natalRoles } from './saju-evidence.mjs';
 import { practicalAnswer, readQuestions } from './show-questions.mjs';
 import { slang } from './slang.mjs';
 
@@ -13,37 +14,6 @@ const modes = {
   earth: ['토', '발을 딛는 땅', '받쳐 주고 유지하는 움직임', '편하게 이어갈 방법', '흔들리지 않을 조건'],
   metal: ['금', '다듬어진 쇠', '구분하고 기준을 세우는 움직임', '지키고 싶은 기준', '정리할 것과 남길 것'],
   water: ['수', '흐르는 물', '상황을 살피고 방향을 바꾸는 움직임', '새롭게 살펴볼 여지', '지금 확인할 사실']
-};
-
-const dayImages = {
-  甲: '곧게 자라는 나무', 乙: '틈을 찾아 자라는 풀과 덩굴',
-  丙: '넓게 퍼지는 햇빛', 丁: '가까운 곳을 비추는 등불',
-  戊: '넓고 단단한 언덕', 己: '씨앗을 받는 흙',
-  庚: '모양을 잡아 가는 쇠', 辛: '섬세하게 다듬은 쇠붙이',
-  壬: '길을 만들어 흐르는 큰물', 癸: '조용히 스미는 물'
-};
-
-const practices = {
-  love: ['호감 표현', '인연에 시간을 쓰는 방식', '상대와 맞춰 갈 기준', '다음에 꺼낼 말'],
-  flirt: ['확인한 신호', '먼저 건넬 제안', '다시 볼 경계'],
-  reunion: ['그리움이 향하는 곳', '연락을 고려할 조건', '반복을 바꿀 선택'],
-  breakup: ['비어 버린 시간', '남겨 두고 싶은 기준', '회복을 위한 일상'],
-  marriage: ['함께 살 때의 기준', '서로 돌보는 방식', '갈등을 풀 약속'],
-  compatibility: ['두 사람의 대화 속도', '갈등 뒤의 태도', '함께 지킬 약속'],
-  wealth: ['소비 뒤에 남는 만족', '돈이 드나드는 방식', '지속할 금전 습관'],
-  work: ['에너지를 쓰는 업무 방식', '일터를 고르는 기준', '키울 전문성'],
-  change: ['이동하고 싶은 이유', '제안을 비교할 기준', '움직이기 전 준비'],
-  business: ['고객에게 주려는 가치', '협업의 경계', '검증할 가정'],
-  people: ['친밀함의 속도', '부탁을 받아들이는 범위', '편안한 관계'],
-  family: ['편안한 거리', '꺼내고 싶은 말', '나눌 책임'],
-  life: ['타고난 기질', '타고난 재능이 쓰이는 자리', '돈을 쓰고 지키는 기준', '편안한 인연', '변화를 맞이할 리듬'],
-  health: ['기운이 나는 생활 리듬', '긴장을 푸는 방법', '이어서 지킬 돌봄 습관'],
-  study: ['나에게 맞는 학습법', '시간 안에 실력을 꺼내 쓰는 방법', '오답 점검과 준비'],
-  movement: ['변화를 원하는 이유', '이동 전에 확인할 조건', '새 환경에 적응할 기준'],
-  year: ['올해 먼저 챙길 일', '에너지를 쓸 시기', '다시 점검할 목표'],
-  month: ['이달 먼저 잡을 일정', '중간에 조정할 일', '다음 달에 이어갈 습관'],
-  today: ['오늘 고를 우선순위', '숨을 돌릴 여유', '하루를 마칠 기준'],
-  free: ['마음에 걸린 장면', '확인할 수 있는 사실', '해볼 만한 행동']
 };
 
 const intents = [
@@ -68,44 +38,6 @@ export const modelChart = chart => ({
   hourAvailable: chart.birthTimeKnown
 });
 
-function facts({ chart, partner, reference }, index, action, practice) {
-  const { dayMaster, elements, pillars } = chart;
-  const [element, symbol, motion, seek] = modes[dayMaster.element];
-  const dayFact = `일간 ${dayMaster.reading}(${dayMaster.hanja}) · ${dayMaster.polarity}의 ${element}`;
-  if (index === 0) return {
-    fact: dayFact,
-    interpretation: `전통 명리에서 ${dayMaster.reading}은 ${dayImages[dayMaster.hanja]}의 이미지로 읽어요. ${symbol}이 상징하는 ${motion}을 ‘${practice}’에 대입해 보면, ${seek}을 생각해 볼 수 있어요. ${action}`
-  };
-  if (index === 1 && partner) return {
-    fact: `두 사람의 일간 ${dayMaster.reading}(${dayMaster.hanja}) · ${partner.dayMaster.reading}(${partner.dayMaster.hanja})`,
-    interpretation: `전통적으로 두 일간의 오행은 ${dayMaster.element === partner.dayMaster.element ? '같은 상징을 공유하는 관점' : '서로 다른 상징을 비교하는 관점'}으로 읽어요. ${action}`
-  };
-  if (index === 1 && reference) return {
-    fact: `${reference.label} 기준 간지 · ${reference.pillar}`,
-    interpretation: `전통 명리에서는 이 시점의 간지를 해석의 배경으로 삼아요. ${action}`
-  };
-  if (index === 1) {
-    const own = elements.find(item => item.id === dayMaster.element);
-    return {
-      fact: `${own.name} · 표에 보이는 ${own.count}글자`,
-      interpretation: `겉글자에서 확인된 ${own.name}은 전통적으로 ${symbol}에 빗대요. 여기서는 그 상징을 ‘${practice}’을 돌아보는 데 써요. ${action} 표시된 개수는 글자의 분포예요.`
-    };
-  }
-  if (index === 2) {
-    const day = pillars.find(pillar => pillar.id === 'day');
-    const branch = modes[day.branch.element];
-    return {
-      fact: `일주 ${day.reading}(${day.hanja}) · 지지 ${day.branch.reading}, ${branch[0]}`,
-      interpretation: `일주의 아래 글자인 ${day.branch.reading}은 ${branch[1]}의 상징과 연결해 볼 수 있어요. 여기서는 ${branch[3]}을 돌아보는 단서로 써요. ${action}`
-    };
-  }
-  const hour = pillars.find(pillar => pillar.id === 'hour');
-  return {
-    fact: hour.reading ? `시주 ${hour.reading}(${hour.hanja})` : '시주 미상 · 확인된 기둥으로 풀이',
-    interpretation: `${hour.reading ? '전통 명리에서는 시주를 긴 시간에 걸쳐 쌓이는 생활과 계획을 돌아보는 단서로도 봐요.' : '출생 시각을 알 수 없어 확인된 기둥의 상징만 참고해요.'} ${action}`
-  };
-}
-
 const reply = (speaker, message, emotion = 'neutral') => ({ speaker, message, emotion });
 const otherHost = speaker => speaker === 'jade' ? 'underworld' : 'jade';
 
@@ -114,8 +46,7 @@ function baseEpisode(session, topic, index) {
   const practice = practices[topic][index];
   const [, , , seek, check] = modes[session.chart.dayMaster.element];
   const speaker = index === 0 || index === 3 ? session.show.host : otherHost(session.show.host);
-  const known = facts({ ...session, partner: topic === 'compatibility' ? session.partner : null }, index, entry.action, practice);
-  const { reading } = buildReading(session, topic, index, entry.action);
+  const { fact, interpretation, reading } = buildReading(session, topic, index, entry.action);
   const banter = [reply('jade', entry.jade, 'smile'), reply('underworld', entry.underworld)];
   if (speaker === 'underworld' && !/상제|대감|좋아\./.test(entry.underworld)) banter.reverse();
   const prompts = {
@@ -136,7 +67,7 @@ function baseEpisode(session, topic, index) {
   };
   return {
     chapter: { id: session.show.run + '-' + (index + 1), number: index + 1, total: showTopics[topic].length, title: entry.title },
-    scene: entry.scene, ...known, reading,
+    scene: entry.scene, fact, interpretation, reading,
     replies: banter,
     opinions: [
       reply('jade', `‘${practice}’에서 그대에게 ${seek}이 있는지 차 한 잔 들고 생각해 보아요.`),
@@ -217,7 +148,19 @@ export async function startShow(session, input, generate, publicEpisode) {
 
 function chartAnswer(session, episode, text) {
   const { chart } = session;
-  if (/십성|용신|대운|세운/.test(text)) {
+  const requested = text.match(/비견|겁재|식신|상관|[정편][재관인]|칠살|[재관인]성|식상|비겁/)?.[0];
+  if (requested || /십성/.test(text)) {
+    const matches = natalRoles(chart, requested === '칠살' ? '편관' : requested);
+    return [matches.length ? `일간 ${chart.dayMaster.reading}(${chart.dayMaster.hanja})를 기준으로 확인한 십성이에요. ${matches.join(' / ')}.`
+      : `확정된 천간과 지지의 본기에서는 ${requested}에 해당하는 글자가 보이지 않아요.`,
+      '위에는 확정된 천간과 지지의 본기만 표시했어요. 본기는 지지를 대표하는 천간이에요.'];
+  }
+  if (/세운/.test(text)) {
+    const timing = { ...session, reference: referenceFor('year', chart.zone) };
+    const { fact, interpretation } = buildReading(timing, 'year', 0, showTopics.year[0].action);
+    return [`${fact}. ${interpretation}`];
+  }
+  if (/용신|대운/.test(text)) {
     return ['이 상담에서 계산한 네 기둥과 오행을 바탕으로 풀이는 도와드릴 수 있어요. 물어본 항목은 아직 별도로 계산하지 않아서 개인의 값으로 단정할 수 없어요.'];
   }
   if (/시주|출생\s*시각|태어난\s*시간/.test(text)) {
@@ -269,9 +212,10 @@ function localAnswer(session, episode, text, queries) {
       lines = chartAnswer(session, episode, text);
     } else if (query.fortune) {
       const { fortune, angle } = query;
-      const { reading } = buildReading(session, fortune, 0, showTopics[fortune][0].action);
+      const reference = fortune === session.topic ? session.reference : referenceFor(fortune, session.chart.zone);
+      const { reading } = buildReading({ ...session, reference }, fortune, 0, showTopics[fortune][0].action);
       const guidance = angle === 'timing' ? '정확한 날짜나 결과를 여기서 정할 수는 없어. 그때까지 네가 확인할 수 있는 기준부터 정해 봐.' : reading.balance;
-      lines = [`${reading.core} ${reading.everyday}`, guidance];
+      lines = [reading.core, guidance];
     } else if (focus === 'compatibility' && session.topic === 'compatibility' && session.partner) {
       lines = [
         `두 사람의 일간은 각각 ${session.chart.dayMaster.reading}, ${session.partner.dayMaster.reading}이에요. ${buildReading(session, session.topic, 1, showTopics.compatibility[1].action).reading.core}`,
@@ -279,7 +223,7 @@ function localAnswer(session, episode, text, queries) {
       ];
     } else if (focus === 'chapter') {
       const action = showTopics[session.topic][episode.chapter.number - 1].action;
-      lines = [episode.reading?.core || episode.interpretation, action];
+      lines = [episode.interpretation, action];
     } else if (!lines) {
       lines = [`‘${episode.chapter.title}’에서 어떤 상황이 궁금한지 한 가지만 더 알려 주세요. 아래에서 골라도 되고, 겪은 일을 짧게 적어도 좋아요.`];
       suggestions = clarificationFor(session.topic);
@@ -305,7 +249,7 @@ async function answerQuestion(session, episode, answer, generate) {
     host: session.show.host,
     chart: modelChart(session.chart),
     scene: episode.scene,
-    reflection: episode.reading?.core || showTopics[session.topic][episode.chapter.number - 1].action,
+    reflection: showTopics[session.topic][episode.chapter.number - 1].action,
     latestIntent: intent,
     inquiries: queries.map(({ focus, intent, angle, fortune }) => ({
       focus, intent, angle, knownReply: practicalAnswer({ focus, angle }),

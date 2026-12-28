@@ -1,3 +1,28 @@
+import { chapterEvidence } from './saju-evidence.mjs';
+
+export const practices = {
+  love: ['호감 표현', '인연에 시간을 쓰는 방식', '상대와 맞춰 갈 기준', '다음에 꺼낼 말'],
+  flirt: ['확인한 신호', '먼저 건넬 제안', '다시 볼 경계'],
+  reunion: ['그리움이 향하는 곳', '연락을 고려할 조건', '반복을 바꿀 선택'],
+  breakup: ['비어 버린 시간', '남겨 두고 싶은 기준', '회복을 위한 일상'],
+  marriage: ['함께 살 때의 기준', '서로 돌보는 방식', '갈등을 풀 약속'],
+  compatibility: ['두 사람의 대화 속도', '갈등 뒤의 태도', '함께 지킬 약속'],
+  wealth: ['소비 뒤에 남는 만족', '돈이 드나드는 방식', '지속할 금전 습관'],
+  work: ['에너지를 쓰는 업무 방식', '일터를 고르는 기준', '키울 전문성'],
+  change: ['이동하고 싶은 이유', '제안을 비교할 기준', '움직이기 전 준비'],
+  business: ['고객에게 주려는 가치', '협업의 경계', '검증할 가정'],
+  people: ['친밀함의 속도', '부탁을 받아들이는 범위', '편안한 관계'],
+  family: ['편안한 거리', '꺼내고 싶은 말', '나눌 책임'],
+  life: ['타고난 기질', '타고난 재능이 쓰이는 자리', '돈을 쓰고 지키는 기준', '편안한 인연', '변화를 맞이할 리듬'],
+  health: ['기운이 나는 생활 리듬', '긴장을 푸는 방법', '이어서 지킬 돌봄 습관'],
+  study: ['나에게 맞는 학습법', '시간 안에 실력을 꺼내 쓰는 방법', '오답 점검과 준비'],
+  movement: ['변화를 원하는 이유', '이동 전에 확인할 조건', '새 환경에 적응할 기준'],
+  year: ['올해 먼저 챙길 일', '에너지를 쓸 시기', '다시 점검할 목표'],
+  month: ['이달 먼저 잡을 일정', '중간에 조정할 일', '다음 달에 이어갈 습관'],
+  today: ['오늘 고를 우선순위', '숨을 돌릴 여유', '하루를 마칠 기준'],
+  free: ['마음에 걸린 장면', '확인할 수 있는 사실', '해볼 만한 행동']
+};
+
 const stems = {
   甲: ['곧게 자라는 나무', '방향이 서면 먼저 길을 내는 힘'],
   乙: ['틈을 찾아 자라는 덩굴', '여건을 살피며 이어 갈 방법을 찾는 힘'],
@@ -195,24 +220,13 @@ export function buildReading(session, topic, index, action) {
   const lens = chapterPerspectives[topic][index];
   const relation = season && pairMeanings[(cycle.indexOf(season) - cycle.indexOf(stem.element) + cycle.length) % cycle.length];
 
-  const partnerComparison = partner ? (partner.dayMaster.element === stem.element
-    ? '두 사람의 중심 오행이 같아서, 닮은 속도를 편하게 느낄 때와 같은 지점에서 함께 멈칫하는 때를 모두 살펴볼 수 있어요.'
-    : '두 사람의 중심 오행이 달라서, 같은 일을 맡아도 각자가 먼저 보는 조건이 다를 수 있어요. 어느 차이를 역할로 나눌 수 있는지 돌아봐요.') : null;
-  const anchors = [
-    `‘${image}’의 상징에서 이번 사주 풀이를 시작해요. 전통 명리에서 태어난 날의 기운을 이렇게 비유하고, ${trait}을 살펴봐요. ${lens}`,
-    (partnerComparison && `${partnerComparison} ${lens}`) || (periodElement
-      ? `살피고 있는 시점은 ${symbol}의 상징으로 읽어요. 이 흐름은 내가 준비하거나 조절할 선택을 돌아보는 데 활용할 수 있어요. ${lens}`
-      : `태어난 계절의 ${symbol}라는 상징으로, 어떤 환경이 내 힘을 받쳐 주는지를 짚을 수 있어요. ${lens}`),
-    `태어난 날의 지지에서 읽는 ${symbol}의 모습은 가까운 곳과 반복되는 일상에서 어떤 힘을 쓰는지 돌아보는 단서가 돼요. ${lens}`,
-    hour.branch ? `사주에서 오래 이어질 생활을 돌아볼 때 시간대의 ${symbol}라는 상징도 함께 살펴요. ${lens}` : `지금 확인된 사주의 상징을 바탕으로, 반복되는 생활에서 내 힘이 무엇을 지키는지 살펴봐요. ${lens}`,
-    `내 중심의 ${image}와 일상의 ${symbol}라는 상징을 한데 두고, 이어갈 일과 방향을 틀어 볼 일을 가려 봐요. ${lens}`
-  ];
-  const core = index === 1 && !season && !partner && !periodElement ? `계절이 바뀌는 경계에 태어나 월주가 확정되지 않았어요. 확인된 ${image}의 상징을 바탕으로 살펴봐요. ${lens}` : anchors[index];
+  const evidence = chapterEvidence(session, topic, index, practices[topic][index], action);
   const context = relation && (index === 0 || index === 1 && !partner && !periodElement);
   const everydayScene = index === 0 ? firstScenes[topic] || everyday : chapterScenes[active][index - 1];
 
   return {
-    reading: { core: context ? `${core} ${relation}` : core, everyday: everydayScene, balance: `${balance} ${action}` },
+    ...evidence,
+    reading: { core: evidence.interpretation, everyday: everydayScene, balance },
     basis: {
       dayImage: image,
       dayTrait: trait,
