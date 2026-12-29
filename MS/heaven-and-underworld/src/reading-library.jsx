@@ -4,14 +4,10 @@ import { showTopics } from '../server/show-content.mjs';
 
 const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g, '');
 const openingPoem = [
-  '오늘도 괜찮다는 말이 먼저 나왔지.',
-  '그 말은 종일 네 주머니에서 닳았다.',
-  '집에 와 젖은 소매를 걷어 올리거라.',
-  '물 한 잔에도 돌아올 자리는 있으니.',
-  '겨우 건넌 하루를 가볍게 여기지 마라.',
-  '버틴 날에는 버틴 만큼의 빛이 남는다.',
-  '내일의 짐은 문밖에 잠시 내려두고,',
-  '오늘의 너를 먼저 들여보내거라.'
+  '오늘도 여기까지 오느라 수고 많았어.',
+  '말하지 못한 순간에도 참 애썼지.',
+  '오늘의 무게는 잠시 내려놓아도 돼.',
+  '버텨 온 너에게, 참 고생 많았어.'
 ];
 const groups = topicGroups.map(group => ({
   ...group,
