@@ -103,6 +103,30 @@ test('같은 장에서 묻는 재물운, 선톡 후속 질문, 이직과 수입�
   assert.equal(session.show.episodes.at(-1).chapter.id, chapter);
 });
 
+test('전체 풀이를 먼저 만들고 주제를 바꿨다가 돌아와도 질문의 맥락을 이어 간다', async () => {
+  const session = createSession({ ...input, topic: 'love' }, false);
+  await startShow(session, { ...input, fullReading: true });
+  assert.equal(session.show.episodes.length, 4);
+  assert.equal(session.show.questions.length, 0);
+  assert(session.show.episodes.every(item => item.reading.perspective));
+  const ask = async action => showAction(session, {
+    id: crypto.randomUUID(), chapter: session.show.episodes.at(-1).chapter.id, ...action
+  });
+  const run = session.show.run;
+  await ask({ action: 'question', answer: '연애 스타일에서 먼저 선톡해도 될까요?' });
+  assert.equal(session.show.questions[0].chapter, session.show.episodes[0].chapter.id);
+  await ask({ action: 'question', answer: '답장이 없으면 어떡하죠?' });
+  await ask({ action: 'topic', topic: 'wealth' });
+  assert.equal(session.show.episodes.length, 3);
+  assert.equal(session.show.questions.length, 0);
+  await ask({ action: 'topic', topic: 'love' });
+  assert.equal(session.show.run, run);
+  assert.equal(session.show.episodes.length, 4);
+  assert.equal(session.show.questions.length, 2);
+  await ask({ action: 'question', answer: '왜요?' });
+  assert.match(session.show.questions.at(-1).replies[0].message, /확인된 사실/);
+});
+
 test('질문 뒤 같은 장으로 복귀하고, 중복 제출과 지난 회차 요청을 차단한다', async t => {
   const server = createApp().listen(0, '127.0.0.1');
   t.after(() => server.close());

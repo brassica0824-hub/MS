@@ -31,10 +31,12 @@ function storeProgress(current) {
       return;
     }
     const chart = ({ solarDate, offset, ...rest }) => rest;
-    const show = { ...current.show, questions: [], intents: [], openingQuestion: '' };
+    const withoutConversation = show => ({ ...show, questions: [], intents: [], openingQuestion: '' });
+    const topicReadings = Object.fromEntries(Object.entries(current.topicReadings || {}).map(([topic, saved]) =>
+      [topic, { reference: saved.reference, show: withoutConversation(saved.show) }]));
     sessionStorage.setItem(liveKey, JSON.stringify({
       ...current, chart: chart(current.chart), partner: current.partner ? chart(current.partner) : null,
-      turns: [], result: null, busy: false, show
+      turns: [], result: null, busy: false, show: withoutConversation(current.show), topicReadings
     }));
   } catch {
     // The active consultation remains usable when browser storage is blocked.

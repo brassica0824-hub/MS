@@ -33,7 +33,7 @@ function FeaturedReading({ busy, playPoem, onStart }) {
   const cover = useRef(null);
 
   function openBirth() {
-    onStart('life', 'birth');
+    onStart('life');
   }
 
   function finishPoem(event) {
@@ -61,7 +61,7 @@ function FeaturedReading({ busy, playPoem, onStart }) {
   </section>;
 }
 
-export function ReadingLibrary({ hidden, busy, session, error, playPoem, onStart, onResume }) {
+export function ReadingLibrary({ hidden, busy, session, error, playPoem, onStart, onTopic, onResume }) {
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(null);
@@ -89,7 +89,7 @@ export function ReadingLibrary({ hidden, busy, session, error, playPoem, onStart
 
   function start() {
     details.current.close();
-    onStart(selected.id);
+    onTopic(selected.id);
   }
 
   return <section className="reading-library" aria-labelledby="library-title" hidden={hidden}>

@@ -85,22 +85,30 @@ async function produceEpisode(session, topic, index, generate, publicEpisode) {
   if (!scene || !uniqueLines([
     reply('jade', scene.scene), ...scene.replies, ...Object.values(scene.reading).map(message => ({ message }))
   ], previous.flatMap(item => [reply('jade', item.scene), ...item.replies, ...Object.values(item.reading || {}).map(message => ({ message }))]))) {
+    if (session.show.fullReading) return { ...episode, modelReadingUnavailable: true };
     throw new SessionError(503, '염라대왕의 풀이를 불러오지 못했어요. 같은 이야기부터 다시 시도할 수 있어요.');
   }
   return { ...episode, ...scene, chapter: episode.chapter, choices: episode.choices };
+}
+
+async function firstEpisodes(session, generate, publicEpisode) {
+  if (session.show.fullReading && session.demo && !session.publicGemini) {
+    return showTopics[session.topic].map((_, index) => baseEpisode(session, session.topic, index));
+  }
+  return [await produceEpisode(session, session.topic, 0, generate, publicEpisode)];
 }
 
 export async function startShow(session, input, generate, publicEpisode) {
   const openingQuestion = typeof input.openingQuestion === 'string' ? input.openingQuestion.trim() : '';
   if (openingQuestion.length > 200) throw new SessionError(422, '처음 질문은 200자 이내로 적어 주세요.');
   session.show = {
-    run: session.id,
+    run: session.id, fullReading: input.fullReading === true,
     host: showSpeakers.reading,
     episodes: [], questions: [], intents: [apiIntent(openingQuestion || input.concern)].filter(Boolean), ids: [],
     initialError: false, openingQuestion
   };
   try {
-    session.show.episodes = [await produceEpisode(session, session.topic, 0, generate, publicEpisode)];
+    session.show.episodes = await firstEpisodes(session, generate, publicEpisode);
   } catch (error) {
     if (!(error instanceof SessionError)) throw error;
     session.show.initialError = true;
@@ -172,6 +180,16 @@ function clarificationFor(topic) {
   return suggestions[topic] || ['이 장의 조언', '내 기질이 궁금해요'];
 }
 
+const compactQuestion = text => text.normalize('NFKC').replace(/[\p{P}\s]/gu, '');
+
+function questionEpisode(show, answer) {
+  const text = compactQuestion(answer);
+  const previousChapter = show.questions.at(-1)?.chapter;
+  return show.episodes.find(item => text.includes(compactQuestion(item.chapter.title)))
+    || show.episodes.find(item => item.chapter.id === previousChapter)
+    || show.episodes[0];
+}
+
 function localAnswer(session, episode, text, queries) {
   const paragraphs = [];
   let suggestions;
@@ -197,6 +215,8 @@ function localAnswer(session, episode, text, queries) {
     } else if (focus === 'chapter') {
       const action = showTopics[session.topic][episode.chapter.number - 1].action;
       lines = [episode.interpretation, action];
+    } else if (!lines && session.show.fullReading) {
+      lines = ['이 주제에서 명식으로 읽을 수 있는 부분부터 짚어볼게요.', ...readingParagraphs(episode)];
     } else if (!lines) {
       lines = [`‘${episode.chapter.title}’에서 어떤 상황이 궁금한지 한 가지만 더 알려 주세요. 아래에서 골라도 되고, 겪은 일을 짧게 적어도 좋아요.`];
       suggestions = clarificationFor(session.topic);
@@ -207,7 +227,8 @@ function localAnswer(session, episode, text, queries) {
 }
 
 async function answerQuestion(session, episode, answer, generate) {
-  const history = session.show.questions.filter(question => question.chapter === episode.chapter.id);
+  const { show } = session;
+  const history = show.fullReading ? show.questions : show.questions.filter(question => question.chapter === episode.chapter.id);
   const queries = readQuestions(answer, {
     previous: history.at(-1), topic: session.topic, chapterChoice: episode.choices[0]
   });
@@ -251,6 +272,7 @@ export async function showAction(session, input, generate, publicEpisode) {
         const index = show.episodes.length;
         if (index >= showTopics[session.topic].length) throw new SessionError(409, '마지막 이야기까지 읽었어요.');
         show.episodes.push(await produceEpisode(session, session.topic, index, generate, publicEpisode));
+        session.result = null;
         show.initialError = false;
         if (index === 0) await attachOpeningAnswer(session, generate);
         break;
@@ -258,26 +280,32 @@ export async function showAction(session, input, generate, publicEpisode) {
       case 'topic': {
         if (typeof input.topic !== 'string' || !Object.hasOwn(showTopics, input.topic)) throw new SessionError(422, '상담 주제를 선택해 주세요.');
         if (input.topic === session.topic && episode) throw new SessionError(409, '지금 듣고 있는 주제예요.');
-        const reference = referenceFor(input.topic, session.chart.zone);
-        const run = crypto.randomUUID();
-        const next = await produceEpisode({ ...session, reference, show: { ...show, run, intents: [] } }, input.topic, 0, generate, publicEpisode);
+        const readings = session.topicReadings || {};
+        const saved = readings[input.topic];
+        const reference = saved ? saved.reference : referenceFor(input.topic, session.chart.zone);
+        const next = saved?.show || {
+          run: crypto.randomUUID(), fullReading: show.fullReading, episodes: [], questions: [], intents: [], openingQuestion: '', initialError: false
+        };
+        if (!saved) next.episodes = await firstEpisodes({ ...session, topic: input.topic, reference, show: next }, generate, publicEpisode);
+        if (input.topic !== session.topic) {
+          const { ids, ...topicShow } = show;
+          readings[session.topic] = { reference: session.reference, show: topicShow };
+          delete readings[input.topic];
+          session.topicReadings = readings;
+        }
         session.topic = input.topic;
         session.reference = reference;
         session.result = null;
         session.turns = [];
-        show.run = run;
-        show.episodes = [next];
-        show.questions = [];
-        show.intents = [];
-        show.openingQuestion = '';
-        show.initialError = false;
+        Object.assign(show, next);
         break;
       }
       case 'question': {
         if (!episode) throw new SessionError(409, '첫 이야기부터 펼쳐 주세요.');
         const answer = validateAnswer(input, 0);
-        const response = await answerQuestion(session, episode, answer, generate);
-        show.questions.push({ id: input.id, chapter: episode.chapter.id, answer, ...response });
+        const subject = show.fullReading ? questionEpisode(show, answer) : episode;
+        const response = await answerQuestion(session, subject, answer, generate);
+        show.questions.push({ id: input.id, chapter: subject.chapter.id, answer, ...response });
         show.questions = show.questions.slice(-30);
         if (response.intent) show.intents = [...show.intents.slice(-7), response.intent];
         session.result = null;
