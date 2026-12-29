@@ -95,15 +95,13 @@ export function natalRoles(chart, requested) {
   return sources(chart).filter(item => !roles || roles.includes(item.role)).map(describe);
 }
 
-export function chapterEvidence(session, topic, index, practice, action) {
+export function chapterEvidence(session, topic, index) {
   const { chart, partner, reference } = session;
   const { dayMaster, pillars } = chart;
   const day = pillars.find(p => p.id === 'day');
   const month = pillars.find(p => p.id === 'month');
   const focus = lenses[topic][index];
   const dayFact = `일간 ${glyph(dayMaster)} · 일주 ${glyph(day)}`;
-  const apply = topic === 'health' ? `생활 리듬을 돌아보는 풀이예요. 건강 상태와 치료는 의료진과 확인하세요. ${action}`
-    : `이 장의 주제인 ‘${practice}’에 대입해 보세요. ${action}`;
 
   if (topic === 'compatibility' && partner && index < 2) {
     const from = index === 0 ? chart : partner;
@@ -112,8 +110,9 @@ export function chapterEvidence(session, topic, index, practice, action) {
     const partnerDay = partner.pillars.find(p => p.id === 'day');
     const relation = branchRelation(day.branch, partnerDay.branch, '상대의 일지');
     return {
+      role,
       fact: `${dayFact} · 상대 일주 ${glyph(partnerDay)}`,
-      interpretation: `${glyph(from.dayMaster)} 일간을 기준으로 ${glyph(to.dayMaster)} 일간은 ${roleLabel(role)}에 해당해요. 전통적으로 ${meanings[role]}을 뜻해요.${relation} ${apply}`
+      interpretation: `${glyph(from.dayMaster)} 일간을 기준으로 ${glyph(to.dayMaster)} 일간은 ${roleLabel(role)}에 해당해요. 전통적으로 ${meanings[role]}을 뜻해요.${relation}`
     };
   }
   if (focus === '시기' && reference) {
@@ -121,7 +120,7 @@ export function chapterEvidence(session, topic, index, practice, action) {
     const meaning = role ? `${glyph(dayMaster)} 일간을 기준으로 이 시기의 천간은 ${roleLabel(role)}에 해당해요. 전통 풀이에서는 ${meanings[role]}과 관련된 시기로 읽어요.`
       : '이 간지는 선택한 시기의 배경이에요.';
     const relation = branchRelation(day.branch, reference.branch, '기준 지지');
-    return { fact: `${dayFact} · ${reference.label} 기준 간지 ${reference.pillar}`, interpretation: `${meaning}${relation} ${apply}` };
+    return { role, fact: `${dayFact} · ${reference.label} 기준 간지 ${reference.pillar}`, interpretation: meaning + relation };
   }
 
   const positions = sources(chart);
@@ -137,8 +136,10 @@ export function chapterEvidence(session, topic, index, practice, action) {
   const otherWealth = focus === '재성' && matches.find(item => item.role !== anchor.role);
   const complementary = otherWealth ? ` ${otherWealth.position}의 ${glyph(otherWealth.stem)}에는 ${otherWealth.role}도 있어요. ${meanings[otherWealth.role]}도 함께 봐요.`
     : focus === '일지' ? branchRelation(day.branch, month.branch, '월지') : '';
+  const health = topic === 'health' ? ' 전통적으로 생활 리듬을 살피는 풀이예요. 건강 상태나 치료는 의료진과 확인하세요.' : '';
   return {
+    role: anchor.role,
     fact: [dayFact, describe(anchor), otherWealth && describe(otherWealth)].filter(Boolean).join(' · '),
-    interpretation: `일간 ${glyph(dayMaster)}을 기준으로 ${glyph(anchor.stem)}의 십성은 ${anchor.role}에 해당해요. ${setting ? setting + ' ' : ''}전통 풀이에서는 ${meanings[anchor.role]}과 연결해 읽어요.${complementary} ${apply}`
+    interpretation: `일간 ${glyph(dayMaster)}을 기준으로 ${glyph(anchor.stem)}의 십성은 ${anchor.role}에 해당해요. ${setting ? setting + ' ' : ''}전통 풀이에서는 ${meanings[anchor.role]}과 연결해 읽어요.${complementary}${health}`
   };
 }

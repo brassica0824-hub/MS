@@ -15,8 +15,8 @@ function recover() {
       const index = episode.chapter.number - 1;
       const entry = showTopics[current.topic]?.[index];
       // Upgrade earlier browser sessions while retaining their chapter and dialogue.
-      if (entry?.title === episode.chapter.title && (!episode.reading || episode.reading.core !== episode.interpretation)) {
-        const { fact, interpretation, reading } = buildReading(current, current.topic, index, entry.action);
+      if (entry?.title === episode.chapter.title && (!episode.reading?.perspective || episode.reading.core !== episode.interpretation)) {
+        const { fact, interpretation, reading } = buildReading(current, current.topic, index);
         Object.assign(episode, { fact, interpretation, reading });
       }
     }

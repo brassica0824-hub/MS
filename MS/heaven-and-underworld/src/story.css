@@ -227,8 +227,6 @@
 }
 :is(.story-result, .story-collection) .saju-reading h3 { font-weight: 760; margin-bottom: .35rem; }
 :is(.story-result, .story-collection) .saju-reading .saju-fact { color: #75426c; }
-:is(.story-result, .story-collection) .saju-reflection { border-color: #d6c6b8; }
-:is(.story-result, .story-collection) .saju-reflection summary { color: #63405b; min-height: 44px; padding-block: .6rem; }
 .story-result .show-actions { display: grid; }
 .story-result .show-actions .button { min-height: 45px; }
 .story-result .show-actions .button-gold { grid-column: 1 / -1; background: #67455f; color: #fff6ed; }

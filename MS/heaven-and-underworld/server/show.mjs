@@ -1,9 +1,10 @@
 import { showSpeakers, topics } from '../shared/catalog.mjs';
+import { readingParagraphs } from '../shared/reading.mjs';
 import { SessionError, validateAnswer } from '../shared/session.mjs';
 import { referenceFor } from './calendar.mjs';
 import { demoResult } from './counsel.mjs';
 import { showTopics } from './show-content.mjs';
-import { buildReading, practices } from './show-reading.mjs';
+import { buildReading } from './show-reading.mjs';
 import { natalRoles } from './saju-evidence.mjs';
 import { practicalAnswer, readQuestions } from './show-questions.mjs';
 import { slang } from './slang.mjs';
@@ -34,7 +35,7 @@ const reply = (speaker, message, emotion = 'neutral') => ({ speaker, message, em
 
 function baseEpisode(session, topic, index) {
   const entry = showTopics[topic][index];
-  const { fact, interpretation, reading } = buildReading(session, topic, index, entry.action);
+  const { fact, interpretation, reading } = buildReading(session, topic, index);
   return {
     chapter: { id: session.show.run + '-' + (index + 1), number: index + 1, total: showTopics[topic].length, title: entry.title },
     scene: entry.scene, fact, interpretation, reading,
@@ -61,16 +62,15 @@ async function produceEpisode(session, topic, index, generate, publicEpisode) {
     const fallback = { ...episode, publicStoryUnavailable: true };
     const story = await publicEpisode(topic, index);
     if (!story) return fallback;
-    const { everyday, scene, replies } = story;
+    const { scene, replies } = story;
     const previous = topic === session.topic ? session.show.episodes : [];
-    const used = previous.flatMap(chapter => [reply('jade', chapter.scene), ...chapter.replies, reply('jade', chapter.reading.everyday)]);
-    if (!uniqueLines([reply('jade', scene), ...replies, reply('jade', everyday)], used)) return fallback;
-    return { ...episode, scene, replies, reading: { ...episode.reading, everyday }, mode: 'gemini-story' };
+    const used = previous.flatMap(chapter => [reply('jade', chapter.scene), ...chapter.replies]);
+    if (!uniqueLines([reply('jade', scene), ...replies], used)) return fallback;
+    return { ...episode, scene, replies, mode: 'gemini-story' };
   }
   if (session.demo) return episode;
   const previous = topic === session.topic ? session.show.episodes : [];
-  const entry = showTopics[topic][index];
-  const { basis } = buildReading(session, topic, index, entry.action);
+  const { basis } = buildReading(session, topic, index);
   const scene = await generate('episode', {
     topic: topics[topic].label,
     chapter: { number: episode.chapter.number, total: episode.chapter.total, title: episode.chapter.title },
@@ -78,8 +78,6 @@ async function produceEpisode(session, topic, index, generate, publicEpisode) {
     chart: modelChart(session.chart),
     readingBasis: basis,
     seedScene: episode.scene,
-    reflection: entry.action,
-    practice: practices[topic][index],
     userAnswers: session.show.intents.slice(-5),
     previousChapters: previous.map(({ chapter, scene, replies, reading }) => ({ chapter: chapter.title, scene, replies, reading })),
     slang
@@ -132,7 +130,7 @@ function chartAnswer(session, episode, text) {
   }
   if (/세운/.test(text)) {
     const timing = { ...session, reference: referenceFor('year', chart.zone) };
-    const { fact, interpretation } = buildReading(timing, 'year', 0, showTopics.year[0].action);
+    const { fact, interpretation } = buildReading(timing, 'year', 0);
     return [`${fact}. ${interpretation}`];
   }
   if (/용신|대운/.test(text)) {
@@ -155,7 +153,7 @@ function chartAnswer(session, episode, text) {
   if (/만세력|간지/.test(text)) {
     return [`만세력은 태어난 때를 연·월·일·시의 글자로 바꾼 표예요. 이 장에서 참고한 자료는 ${episode.fact}예요.`, '모든 글자는 만세력 보기에서 함께 확인하실 수 있어요.'];
   }
-  const general = buildReading(session, 'life', 0, showTopics.life[0].action).reading;
+  const general = buildReading(session, 'life', 0).reading;
   return [`당신의 일간은 ${chart.dayMaster.reading}(${chart.dayMaster.hanja})이에요. ${general.core}`, general.balance];
 }
 
@@ -188,12 +186,12 @@ function localAnswer(session, episode, text, queries) {
     } else if (query.fortune) {
       const { fortune, angle } = query;
       const reference = fortune === session.topic ? session.reference : referenceFor(fortune, session.chart.zone);
-      const { reading } = buildReading({ ...session, reference }, fortune, 0, showTopics[fortune][0].action);
+      const { reading } = buildReading({ ...session, reference }, fortune, 0);
       const guidance = angle === 'timing' ? '날짜가 궁금하셨겠어요. 정확한 날짜나 결과는 알 수 없으니, 지금 확인할 수 있는 조건부터 같이 살펴봐요.' : reading.balance;
-      lines = [reading.core, guidance];
+      lines = [reading.core, reading.perspective, guidance];
     } else if (focus === 'compatibility' && session.topic === 'compatibility' && session.partner) {
       lines = [
-        `두 사람의 일간은 각각 ${session.chart.dayMaster.reading}, ${session.partner.dayMaster.reading}이에요. ${buildReading(session, session.topic, 1, showTopics.compatibility[1].action).reading.core}`,
+        `두 사람의 일간은 각각 ${session.chart.dayMaster.reading}, ${session.partner.dayMaster.reading}이에요. ${buildReading(session, session.topic, 1).reading.core}`,
         '두 사람이 편안하게 지낼 수 있는지는 불편한 말도 안전하게 나눌 수 있는지, 생활 속 약속을 지키는지 함께 살펴봐요.'
       ];
     } else if (focus === 'chapter') {
@@ -228,7 +226,7 @@ async function answerQuestion(session, episode, answer, generate) {
     latestIntent: intent,
     inquiries: queries.map(({ focus, intent, angle, fortune }) => ({
       focus, intent, angle, knownReply: practicalAnswer({ focus, angle }),
-      ...(fortune && { requestedFortune: topics[fortune].label, readingBasis: buildReading(session, fortune, 0, showTopics[fortune][0].action).basis })
+      ...(fortune && { requestedFortune: topics[fortune].label, readingBasis: buildReading(session, fortune, 0).basis })
     })),
     userAnswers: session.show.intents.slice(-5),
     previousAnswers: history.filter(question => question.mode === 'gemini').slice(-3).map(question => ({ intent: question.intent, replies: question.replies })),
@@ -305,10 +303,8 @@ export function showResult(session) {
   const questions = session.show.questions;
   return {
     ...base, title: session.topic === 'life' ? '종합 사주 풀이' : `${topics[session.topic].label} 사주 풀이`,
-    traditional: session.show.episodes.map(episode => {
-      const paragraphs = episode.reading ? Object.values(episode.reading) : [episode.interpretation];
-      return [episode.chapter.title, ...paragraphs].join('\n\n');
-    }).join('\n\n'),
+    traditional: session.show.episodes.map(episode =>
+      [episode.chapter.title, ...readingParagraphs(episode)].join('\n\n')).join('\n\n'),
     concern: questions.length ? '대화에서 마지막으로 물어본 내용 “' + questions.at(-1).answer + '”' : base.concern,
     underworld: current.replies.find(line => line.speaker === showSpeakers.reading)?.message || base.underworld,
     mode: current.mode

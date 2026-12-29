@@ -5,8 +5,9 @@ import lunar from 'lunar-javascript';
 import { createApp } from '../server/index.mjs';
 import { generate } from '../server/gemini.mjs';
 import { topics, demoBirth } from '../shared/catalog.mjs';
+import { readingParagraphs } from '../shared/reading.mjs';
 import { createSession } from '../shared/session.mjs';
-import { showAction, startShow } from '../server/show.mjs';
+import { showAction, showResult, startShow } from '../server/show.mjs';
 import { tenGod } from '../server/saju-evidence.mjs';
 
 const body = (value, overrides = {}) => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value), ...overrides });
@@ -19,13 +20,11 @@ function episodeFixture(index) {
     reading: [
       {
         core: '가까운 곳을 비추는 등불은 작은 변화에 오래 주의를 두는 모습이에요. 호감을 보여 줄 때도 처음부터 크게 표현하기보다 둘이 기억하는 약속을 챙기는 방식으로 드러날 수 있어요.',
-        everyday: '친구의 새 소식에는 바로 축하를 보내다가도 좋아하는 사람에게 답할 때만 문장을 오래 다듬을 수 있죠. 얼마나 마음을 쓰고 있는지가 달라질 때 생길 법한 모습이에요.',
-        balance: '세심함이 힘이 되는 순간은 상대도 마음을 쓸 수 있는 여유가 남아 있을 때예요. 내내 혼자 애썼다면 다음 약속을 한 번 제안하고 기다려 보세요.'
+        perspective: '친구의 새 소식에는 바로 축하를 보내다가도 좋아하는 사람에게 답할 때만 문장을 오래 다듬을 수 있죠. 얼마나 마음을 쓰고 있는지가 달라질 때 생길 법한 모습이에요.'
       },
       {
         core: '가까운 곳을 비추는 등불처럼 취향이나 표정을 먼저 기억하는 사람도 있어요. 새 인연이라면 그 관심이 시간을 내고 약속을 정하는 모습으로 이어질 때 편해질 수 있어요.',
-        everyday: '낯선 모임에선 한발 비켜 서서 듣다가 좋아하는 책 이야기가 나오면 자리에서 목소리가 커질 수도 있죠. 조용함 속에서도 마음이 향하는 곳은 조금씩 다른 얼굴을 보여요.',
-        balance: '다시 보자는 말이 반가웠다면 함께 갈 수 있는 곳을 가볍게 정해요. 상대도 장소나 시간에 의견을 낼 때 어떻게 진행하는지 살피면 좋아요.'
+        perspective: '낯선 모임에선 한발 비켜 서서 듣다가 좋아하는 책 이야기가 나오면 자리에서 목소리가 커질 수도 있죠. 조용함 속에서도 마음이 향하는 곳은 조금씩 다른 얼굴을 보여요.'
       }
     ][index],
     replies: [line('underworld', ['난 빨대로 컵 바닥까지 훑기 전에 인사라도 건넬래.', '마음이 앞질렀으면 버스 정류장부터 다시 찾아.'][index])]
@@ -66,13 +65,17 @@ test('모든 상담 주제에 질문 없이 시작하는 독자적인 풀이와 
       assert(episode.scene && episode.interpretation);
       assert.equal(episode.followUpQuestion, undefined);
       assert.equal(episode.reading.core, episode.interpretation);
-      assert(episode.reading.everyday && episode.reading.balance);
+      assert.match(episode.reading.perspective, /수 있어요|날도 있을 거예요/);
+      assert.deepEqual(readingParagraphs(episode), [episode.interpretation, episode.reading.perspective]);
       for (const { message } of episode.replies) {
         assert(!heard.has(message), message);
         heard.add(message);
       }
       total++;
     }
+    const { traditional } = showResult(session);
+    assert(traditional.includes(first.reading.perspective));
+    assert(!traditional.includes(first.reading.balance));
   }
   assert.equal(total, 63);
 });
@@ -188,6 +191,9 @@ test('Gemini 오류는 재시도할 수 있고, 개인 원문 대신 주제와 �
   const first = await (await fetch(path + '/show', body({ id: crypto.randomUUID(), action: 'next', chapter: null }))).json();
   assert(first.show.episodes[0].mode === 'gemini' && !first.show.initialError);
   assert.equal(first.show.episodes[0].reading.core, episodeFixture(0).reading.core);
+  assert.deepEqual(readingParagraphs(first.show.episodes[0]), [
+    first.show.episodes[0].interpretation, episodeFixture(0).reading.core, episodeFixture(0).reading.perspective
+  ]);
   assert.equal(requests[1].chart.dayElement, '화');
   assert.deepEqual(requests[1].userAnswers, ['선연락과 답장']);
   const chapter = first.show.episodes[0].chapter.id;
@@ -249,7 +255,6 @@ test('무료 Gemini는 공통 소재만 사용하고 한도에 도달하면 개�
     if (requests.length > 1) return new Response(null, { status: 429 });
     return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
       scene: '회의에서 먼저 제안했다가 집에 오면서 무슨 말을 했는지 다시 떠올려 본 날도 있죠.',
-      everyday: '사람들 앞에서 한마디 먼저 건네고도 상대 반응을 돌아볼 때가 있어요. 말을 꺼내는 힘과 다른 사람을 살피는 마음이 한 사람 안에서 함께 움직일 수 있어요.',
       replies: [line('underworld', '결과 보고서는 내일까지 미뤄. 오늘 회의는 진작 끝났어.')]
     }) }] } }] });
   };
@@ -281,9 +286,9 @@ test('무료 Gemini는 공통 소재만 사용하고 한도에 도달하면 개�
   assert.equal(episode.mode, 'gemini-story');
   assert.deepEqual(episode.replies.map(line => line.speaker), ['underworld']);
   assert.equal(episode.publicStoryUnavailable, undefined);
-  assert.match(episode.reading.everyday, /상대 반응/);
   assert.equal(second.show.episodes[0].scene, episode.scene);
   assert.notEqual(second.show.episodes[0].reading.core, episode.reading.core);
+  assert.notEqual(second.show.episodes[0].reading.perspective, episode.reading.perspective);
   assert.equal(requests.length, 1);
 
   const perform = payload => realFetch(base + '/sessions/' + first.id + '/show', body({

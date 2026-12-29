@@ -331,10 +331,7 @@ dialog::backdrop { background: #1a2421ba; }
   margin: 0; color: #f8f2e6; max-width: 64ch; font: 430 clamp(1.02rem, 2.25vw, 1.11rem)/1.72 "Pretendard Variable", system-ui, sans-serif;
   word-break: keep-all; overflow-wrap: anywhere;
 }
-:is(.hero, .book-excerpt) .saju-reading .saju-fact { color: #f6d58f; font-weight: 690; margin-bottom: .55rem; }
-.saju-reflection { border-top: 1px solid #c4cfc84f; }
-.saju-reflection summary { padding-block: .7rem; min-height: 44px; color: #dfebd4; cursor: pointer; }
-.saju-reflection[open] p + p { margin-top: .65rem; }
+:is(.hero, .book-excerpt) .saju-reading .saju-fact { color: #f6d58f; font-weight: 690; }
 .question-answer { min-width: 0; scroll-margin-block: 1rem; }
 .question-answer:focus { outline: none; }
 .question-answer .caption-choices { margin-top: .64rem; }

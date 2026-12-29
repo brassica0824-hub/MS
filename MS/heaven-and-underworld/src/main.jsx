@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@fontsource/noto-serif-kr/500.css';
 import { characters, serviceName, showSpeakers, topicGroups, topics, zones } from '../shared/catalog.mjs';
+import { readingParagraphs } from '../shared/reading.mjs';
 import { intakeBirth, readBirthEntry } from './intake.mjs';
 import { useStageCaptions } from './captions.mjs';
 import { ReadingLibrary } from './reading-library.jsx';
@@ -477,19 +478,12 @@ function Reading({ session, captions, busy, error, send, openChart, showResult }
 }
 
 function SajuReading({ episode }) {
-  const reading = episode.reading;
   return <section className="saju-reading" aria-label="사주 풀이" data-story-reveal>
     <div>
       <h3>염라대왕의 풀이</h3>
       {episode.fact && <p className="saju-fact">{episode.fact}</p>}
-      <p>{episode.interpretation || reading?.core}</p>
     </div>
-    {reading && <details className="saju-reflection">
-      <summary>일상에 적용하기</summary>
-      {reading.core !== episode.interpretation && <p>{reading.core}</p>}
-      <p>{reading.everyday}</p>
-      <p>{reading.balance}</p>
-    </details>}
+    {readingParagraphs(episode).map(paragraph => <p key={paragraph}>{paragraph}</p>)}
   </section>;
 }
 
