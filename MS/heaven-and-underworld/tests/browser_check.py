@@ -84,8 +84,15 @@ with sync_playwright() as playwright:
     expect(intro.get_by_role('form', name='출생 정보')).to_be_visible(timeout=7500)
     expect(intro.get_by_role('heading', name='태어난 때를 알려줘')).to_be_focused()
     expect(intro.locator('.moonlight-intake')).to_be_visible()
+    expect(intro.locator('.moonlight-submit')).to_be_in_viewport(ratio=1)
+    expect(intro.locator('.featured-art')).to_be_visible()
     intro.get_by_role('button', name='뒤로').click()
     expect(poem.last).to_have_css('animation-name', 'none')
+    intro.get_by_role('button', name='운세 둘러보기').click()
+    expect(intro.get_by_role('heading', name='주제별 운세')).to_be_in_viewport()
+    assert intro.locator('.topic-card strong').evaluate_all(
+        '(labels) => labels.every(el => el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)))')
+    width_check(intro)
     intro.close()
 
     desktop = browser.new_page(viewport={'width': 1440, 'height': 1000}, reduced_motion='reduce', locale='ko-KR')
@@ -105,9 +112,13 @@ with sync_playwright() as playwright:
         expect(picture).to_have_js_property('naturalWidth', 512)
     desktop.get_by_role('link', name='갓생살롱 홈').click()
     featured = library.locator('.story-cover')
-    expect(featured.get_by_role('heading')).to_have_text('너에 사주를 파헤져 주마')
+    expect(featured.get_by_role('heading', name='너의 사주를 파헤쳐 주마')).to_be_visible()
     expect(featured.get_by_role('button')).to_have_count(1)
     expect(featured.get_by_role('button', name='사주 입력하기')).to_be_in_viewport()
+    assert featured.locator('.featured-art').bounding_box()['width'] == 1440
+    desktop.get_by_role('button', name='이용 안내 열기').click()
+    expect(desktop.get_by_role('dialog', name='서비스 이용 안내')).to_be_visible()
+    desktop.keyboard.press('Escape')
     expect(featured.locator('.story-poem p').last).to_have_css('animation-name', 'none')
     love_cover = library.get_by_role('button', name='애정운', exact=True).locator('.topic-card-art').get_attribute('src')
     library.get_by_role('button', name='애정운', exact=True).click()
@@ -172,6 +183,7 @@ with sync_playwright() as playwright:
     entry.fill('950230')
     intake.get_by_role('button', name='사주 풀이 보기').click()
     expect(intake.get_by_role('alert')).to_have_text('실제 달력에 있는 날짜를 입력해 주세요.')
+    expect(entry).to_be_focused()
     entry.fill('950516')
     birth_time.fill('오후 2시 30분')
     birth_time.press('Tab')
@@ -189,6 +201,7 @@ with sync_playwright() as playwright:
     mobile.get_by_text('내 사주 글자와 오행', exact=True).click()
     expect(mobile.get_by_label('오행별 겉글자 개수').locator('li')).to_have_count(5)
     expect(mobile.locator('.show-scenario')).to_contain_text('친구한테 보낼 답장')
+    expect(mobile.locator('.reading-landscape')).to_have_attribute('src', love_cover)
     reading = mobile.get_by_role('region', name='사주 풀이', exact=True).first
     expect(reading).to_contain_text('정미(丁未)')
     expect(reading.get_by_text('호감이 깊어질수록', exact=False)).to_be_visible()
@@ -249,6 +262,12 @@ with sync_playwright() as playwright:
     chapter(mobile, '재물운의 전통 해석', 3)
     change_topic(mobile, '올해 운세')
     chapter(mobile, '올해의 우선순위', 3)
+    mobile.get_by_role('button', name='운세 둘러보기').click()
+    expect(mobile.get_by_role('heading', name='주제별 운세')).to_be_in_viewport()
+    mobile.get_by_role('button', name='재물운', exact=True).click()
+    mobile.get_by_role('button', name='이 주제 풀이 받기').click()
+    chapter(mobile, '소비 성향', 3)
+    expect(mobile.get_by_role('form', name='출생 정보')).to_have_count(0)
     assert mobile.url == BASE
     assert not errors, errors
     assert not missing, missing
